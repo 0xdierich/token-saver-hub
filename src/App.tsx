@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useState } from "react";
+import packsData from "./data/packs.json";
+import type { Pack } from "./types/pack";
+import { PackHeader } from "./components/PackHeader";
+import { UnlockFlow } from "./components/UnlockFlow";
+import { readUnlockState, writeUnlockState } from "./utils/unlock";
+
+const packs = packsData as Pack[];
+
+function getQueryParams(): { packSlug: string | null; isDebug: boolean } {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    packSlug: params.get("pack"),
+    isDebug: params.get("debug") === "1"
+  };
+}
+
+export function App() {
+  const { packSlug, isDebug } = useMemo(() => getQueryParams(), []);
+
+  const pack = useMemo(() => {
+    if (packSlug) {
+      const matched = packs.find((item) => item.slug === packSlug);
+      if (matched) return matched;
+    }
+    return packs[0];
+  }, [packSlug]);
+
+  const [unlocked, setUnlocked] = useState<boolean>(() =>
+    readUnlockState(pack.id)
+  );
+  const [flowKey, setFlowKey] = useState(0);
+
+  useEffect(() => {
+    document.title = pack.title;
+  }, [pack.title]);
+
+  const handleUnlock = () => {
+    writeUnlockState(pack.id, true);
+    setUnlocked(true);
+  };
+
+  const handleResetLock = () => {
+    writeUnlockState(pack.id, false);
+    setUnlocked(false);
+    setFlowKey((current) => current + 1);
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6 sm:py-16">
+        <PackHeader pack={pack} />
+
+        <UnlockFlow
+          key={pack.id + "-" + flowKey}
+          pack={pack}
+          unlocked={unlocked}
+          onUnlock={handleUnlock}
+        />
+
+        <footer className="flex items-center justify-between gap-4 border-t border-zinc-900 pt-4 font-mono text-[11px] text-zinc-500">
+          <span>Static · Client-side unlock only</span>
+          {isDebug && (
+            <button
+              type="button"
+              onClick={handleResetLock}
+              className="cursor-pointer text-zinc-500 underline decoration-zinc-700 underline-offset-4 transition hover:text-zinc-200"
+            >
+              Reset lock
+            </button>
+          )}
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+export default App;

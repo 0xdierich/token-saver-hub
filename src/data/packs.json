@@ -1,0 +1,36 @@
+[
+  {
+    "id": "token-saver-kit",
+    "slug": "token-saver-kit",
+    "title": "Token Saver Kit",
+    "subtitle": "3-tier model routing + context diet skill to cut AI token burn by ~70%.",
+    "postId": "1234567890123456789",
+    "xHandle": "0xdierich",
+    "fileList": [
+      {
+        "name": "AGENTS.md / routing-rules.md",
+        "description": "3-tier routing policy mapping cheap, mid, and frontier models by task complexity."
+      },
+      {
+        "name": "context-diet.skill.md",
+        "description": "Drop-in skill that trims stale diffs, logs, and file reads before prompt bloat compounds."
+      },
+      {
+        "name": "configs/",
+        "description": "Ready-to-use OpenRouter & LiteLLM routing configs plus a local model fallback guide."
+      },
+      {
+        "name": "routing-cheatsheet.pdf",
+        "description": "One-page reference for tier thresholds, escalation triggers, and per-task token budgets."
+      }
+    ],
+    "downloadZipUrl": "/downloads/token-saver-kit.zip",
+    "downloadMdUrl": "/downloads/context-diet.skill.md",
+    "setupSteps": [
+      "Drop AGENTS.md (or routing-rules.md) into your repo root so your coding agent loads the 3-tier policy.",
+      "Install context-diet.skill.md into your agent's skills directory (e.g. .claude/skills/ or .agents/skills/).",
+      "Copy the OpenRouter or LiteLLM config from configs/, add your API key, and run the test prompt below."
+    ],
+    "testPrompt": "Apply our 3-tier routing and context-diet rules to this repo: classify these 3 tasks into Tier 1/2/3 with target models and token budgets—(1) rename a CSS class, (2) add pagination to an API endpoint, (3) debug a race condition in auth refresh—then list which files you will read vs. skip to keep context under 8k tokens."
+  }
+]
