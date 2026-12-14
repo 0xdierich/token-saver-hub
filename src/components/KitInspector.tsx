@@ -162,37 +162,40 @@ function CodePeephole({ item }: { item: PackFileItem }) {
   const start = item.previewStartLine ?? 1;
 
   return (
-    <div className="overflow-x-auto bg-[#070709]">
-      <div className="flex items-center justify-between border-b border-[#18181B] bg-[#0C0C0F] px-3 py-1.5 font-mono text-[10px] text-zinc-500">
-        <span>READ-ONLY EXCERPT · {item.previewPath ?? item.name}</span>
-        <span className="tabular-nums">
+    <div className="bg-[#070709]">
+      <div className="flex items-center justify-between gap-2 border-b border-[#18181B] bg-[#0C0C0F] px-3 py-1.5 font-mono text-[10px] text-zinc-500">
+        <span className="truncate">READ-ONLY EXCERPT · {item.previewPath ?? item.name}</span>
+        <span className="shrink-0 tabular-nums">
           L{start}–L{start + lines.length - 1}
         </span>
       </div>
-      <pre className="p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
-        {lines.map((line, idx) => {
-          const lineNo = start + idx;
-          const isComment = /^\s*(\/\/|#)/.test(line);
-          const isSignal = /EXIT 2|process\.exit\(2\)|BLOCKED|STOP|Strike 2/.test(line);
-          return (
-            <div key={lineNo} className="flex gap-3">
-              <span className="w-6 shrink-0 select-none text-right text-zinc-600 tabular-nums">
-                {lineNo}
-              </span>
-              <span
-                className={
-                  isSignal
-                    ? "text-orange-300"
-                    : isComment
-                      ? "text-zinc-500"
-                      : "text-zinc-200"
-                }
-              >
-                {line || " "}
-              </span>
-            </div>
-          );
-        })}
+      <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
+        <div className="min-w-max">
+          {lines.map((line, idx) => {
+            const lineNo = start + idx;
+            const isComment = /^\s*(\/\/|#)/.test(line);
+            const isSignal = /EXIT 2|process\.exit\(2\)|BLOCKED|STOP|Strike 2/.test(line);
+            return (
+              <div key={lineNo} className="flex gap-3">
+                <span className="w-6 shrink-0 select-none text-right text-zinc-600 tabular-nums">
+                  {lineNo}
+                </span>
+                <span
+                  className={
+                    "whitespace-pre " +
+                    (isSignal
+                      ? "text-orange-300"
+                      : isComment
+                        ? "text-zinc-500"
+                        : "text-zinc-200")
+                  }
+                >
+                  {line || " "}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </pre>
     </div>
   );

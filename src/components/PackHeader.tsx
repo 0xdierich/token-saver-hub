@@ -25,7 +25,7 @@ export function PackHeader({ pack }: PackHeaderProps) {
         </div>
 
         <span className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
-          ZERO DEPS · NODE ESM · CLIENT-ONLY
+          ZERO DEPS · NODE ESM · NO LOGIN
         </span>
       </div>
 
