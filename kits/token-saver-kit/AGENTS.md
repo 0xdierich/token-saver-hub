@@ -1,7 +1,7 @@
 # AGENTS.md — 3-Tier Routing & Cache-Aware Context Diet
 
 ## 1. Three-Tier Routing (Lowest Viable Tier First)
-- **Tier 1 — Scout** (`scout` / `tier1-scout` — e.g., `gpt-6-luna`, `deepseek-v4-flash`, `qwen3-coder`, Haiku, or local `qwen3.5:9b` / `gemma4:12b`): read-only repo mapping, `rg` search, log triage, boilerplate tests, docs, mechanical edits.
+- **Tier 1 — Scout** (`scout` / `tier1-scout` — e.g., `gpt-6-luna`, `deepseek-v4.1-flash`, `qwen3-coder`, Haiku, or local `qwen3.5:9b` / `gemma4:12b`): read-only repo mapping, `rg` search, log triage, boilerplate tests, docs, mechanical edits.
 - **Tier 2 — Builder** (`builder` / `tier2-builder` — e.g., `claude-sonnet-5`, `gpt-6-sol`): scoped multi-file features and bug fixes **only after** target files and verification commands are locked.
 - **Tier 3 — Architect** (`architect` / `tier3-architect` — e.g., `claude-opus-5`, `claude-fable-5.2`): initial subsystem architecture, high-risk schema/auth design, or **2-strike escalation ONLY**. Never edit files directly on Tier 3.
 

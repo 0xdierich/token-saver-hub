@@ -12,6 +12,8 @@ const MAX_READ_LINES = (() => {
   return Number.isFinite(raw) && raw > 0 ? raw : 200;
 })();
 
+const MAX_BLIND_BYTES = 65536; // 64 KB hard ceiling before readFileSync
+
 const LOCKFILES = new Set([
   "package-lock.json",
   "pnpm-lock.yaml",
@@ -40,6 +42,12 @@ function block(message) {
   process.exit(2);
 }
 
+function getSessionKey(payload) {
+  const rawSid = typeof payload?.session_id === "string" ? payload.session_id.trim() : "";
+  const sanitized = rawSid.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
+  return sanitized || String(process.ppid);
+}
+
 function countLines(filePath) {
   const content = readFileSync(filePath, "utf8");
   if (content.length === 0) return 0;
@@ -47,11 +55,10 @@ function countLines(filePath) {
   return content.endsWith("\n") ? parts.length - 1 : parts.length;
 }
 
-function checkDuplicateRead(filePath, offset, limit, mtimeMs) {
-  const resolved = path.resolve(filePath);
+function checkDuplicateRead(resolvedPath, displayPath, offset, limit, mtimeMs, sessionKey) {
   const normOffset = offset ?? null;
   const normLimit = limit ?? null;
-  const logPath = path.join(os.tmpdir(), `token-saver-reads-${process.ppid}.jsonl`);
+  const logPath = path.join(os.tmpdir(), `token-saver-reads-${sessionKey}.jsonl`);
 
   let isDuplicate = false;
   if (existsSync(logPath)) {
@@ -62,7 +69,7 @@ function checkDuplicateRead(filePath, offset, limit, mtimeMs) {
         try {
           const rec = JSON.parse(line);
           if (
-            rec.file_path === resolved &&
+            rec.file_path === resolvedPath &&
             rec.offset === normOffset &&
             rec.limit === normLimit &&
             rec.mtimeMs === mtimeMs
@@ -83,7 +90,7 @@ function checkDuplicateRead(filePath, offset, limit, mtimeMs) {
     appendFileSync(
       logPath,
       JSON.stringify({
-        file_path: resolved,
+        file_path: resolvedPath,
         offset: normOffset,
         limit: normLimit,
         mtimeMs
@@ -100,17 +107,21 @@ function checkDuplicateRead(filePath, offset, limit, mtimeMs) {
         ? "full file"
         : `offset=${normOffset ?? 1}, limit=${normLimit ?? "eof"}`;
     process.stderr.write(
-      `NOTE: duplicate unchanged Read of ${filePath} (${rangeDesc}). Reuse prior context instead of re-reading.\n`
+      `NOTE: duplicate unchanged Read of ${displayPath} (${rangeDesc}). Reuse prior context instead of re-reading.\n`
     );
   }
 }
 
-function handleRead(toolInput) {
+function handleRead(toolInput, payload) {
   const filePath = toolInput?.file_path ?? toolInput?.path;
   if (typeof filePath !== "string" || !filePath.trim()) {
     process.exit(0);
   }
 
+  const baseCwd =
+    typeof payload?.cwd === "string" && payload.cwd.trim() ? payload.cwd : process.cwd();
+  const resolvedCwd = path.resolve(baseCwd);
+  const resolvedFile = path.resolve(resolvedCwd, filePath);
   const normalized = filePath.replace(/\\/g, "/");
   const baseName = path.posix.basename(normalized);
 
@@ -120,7 +131,12 @@ function handleRead(toolInput) {
     );
   }
 
-  if (BLOCKED_DIR_RE.test(normalized)) {
+  const relPath = path.relative(resolvedCwd, resolvedFile).replace(/\\/g, "/");
+  const isInsideCwd =
+    relPath !== "" && !relPath.startsWith("../") && relPath !== ".." && !path.isAbsolute(relPath);
+  const dirCheckTarget = isInsideCwd ? relPath : normalized;
+
+  if (BLOCKED_DIR_RE.test(dirCheckTarget)) {
     block(
       `Reading build/vendor path "${filePath}" is blocked. Target source files outside node_modules/dist/build/.next/.venv/target/coverage.`
     );
@@ -134,7 +150,7 @@ function handleRead(toolInput) {
 
   let st;
   try {
-    st = statSync(filePath);
+    st = statSync(resolvedFile);
   } catch {
     process.exit(0);
   }
@@ -145,21 +161,61 @@ function handleRead(toolInput) {
 
   const hasOffset = toolInput.offset !== undefined && toolInput.offset !== null;
   const hasLimit = toolInput.limit !== undefined && toolInput.limit !== null;
+  const offsetNum = hasOffset ? Number(toolInput.offset) : null;
+  const limitNum = hasLimit ? Number(toolInput.limit) : null;
+  const validBoundedLimit = hasLimit && Number.isFinite(limitNum) && limitNum > 0 && limitNum <= MAX_READ_LINES;
 
-  let lines = 0;
-  try {
-    lines = countLines(filePath);
-  } catch {
-    process.exit(0);
-  }
-
-  if (lines > MAX_READ_LINES && !hasOffset && !hasLimit) {
+  if (st.size > MAX_BLIND_BYTES && !validBoundedLimit) {
     block(
-      `${filePath} has ${lines} lines. Do not blind-read files >${MAX_READ_LINES} lines. Run Grep first to find target lines, then call Read with explicit offset and limit (e.g. offset: 1, limit: 100).`
+      `${filePath} is ${Math.ceil(st.size / 1024)} KB (>64 KB). Do not blind-read large files or single-line blobs. Run Grep first, then call Read with an explicit limit <= ${MAX_READ_LINES} (e.g. offset: 1, limit: 100).`
     );
   }
 
-  checkDuplicateRead(filePath, toolInput.offset, toolInput.limit, st.mtimeMs);
+  if (st.size <= MAX_BLIND_BYTES) {
+    let lines = 0;
+    try {
+      lines = countLines(resolvedFile);
+    } catch {
+      process.exit(0);
+    }
+
+    if (lines > MAX_READ_LINES) {
+      if (hasLimit && !validBoundedLimit) {
+        block(
+          `${filePath} has ${lines} lines and requested limit=${toolInput.limit} exceeds max ${MAX_READ_LINES}. Call Read with an explicit limit <= ${MAX_READ_LINES}.`
+        );
+      }
+
+      if (!hasLimit) {
+        const remainingFromOffset =
+          hasOffset && Number.isFinite(offsetNum) && offsetNum >= 1
+            ? Math.max(0, lines - offsetNum + 1)
+            : Number.POSITIVE_INFINITY;
+        const nearEof = remainingFromOffset <= MAX_READ_LINES;
+
+        if (!nearEof) {
+          if (!hasOffset) {
+            block(
+              `${filePath} has ${lines} lines. Do not blind-read files >${MAX_READ_LINES} lines. Run Grep first to find target lines, then call Read with explicit offset and limit (e.g. offset: 1, limit: 100).`
+            );
+          } else {
+            block(
+              `${filePath} has ${lines} lines (${remainingFromOffset} remaining from offset ${offsetNum}). Provide an explicit limit <= ${MAX_READ_LINES} (e.g. offset: ${offsetNum}, limit: 100).`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  checkDuplicateRead(
+    resolvedFile,
+    filePath,
+    toolInput.offset,
+    toolInput.limit,
+    st.mtimeMs,
+    getSessionKey(payload)
+  );
   process.exit(0);
 }
 
@@ -225,7 +281,7 @@ async function main() {
   const toolInput = payload?.tool_input ?? {};
 
   if (toolName === "Read") {
-    handleRead(toolInput);
+    handleRead(toolInput, payload);
   } else if (toolName === "Bash") {
     handleBash(toolInput);
   } else {

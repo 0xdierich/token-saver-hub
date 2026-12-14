@@ -6,13 +6,14 @@ import path from "node:path";
 // Approximate Dec 2026 USD rates per 1M tokens.
 const MODEL_RATES = [
   { match: /fable/i, label: "claude-fable-5.2", input: 8.0, output: 40.0, cacheRead: 0.2, cacheWrite: 10.0 },
+  { match: /gpt-6(?:\.\d+)?-astra/i, label: "gpt-6.3-astra", input: 8.0, output: 40.0, cacheRead: 0.8, cacheWrite: 8.0 },
   { match: /opus/i, label: "claude-opus-5", input: 5.0, output: 25.0, cacheRead: 0.5, cacheWrite: 6.25 },
   { match: /sonnet/i, label: "claude-sonnet-5", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.5 },
   { match: /haiku/i, label: "claude-haiku", input: 0.8, output: 4.0, cacheRead: 0.08, cacheWrite: 1.0 },
-  { match: /gpt-6-luna|luna/i, label: "gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.1 },
-  { match: /gpt-6-sol|sol/i, label: "gpt-6-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
-  { match: /deepseek-v4-flash/i, label: "deepseek-v4-flash", input: 0.1, output: 0.4, cacheRead: 0.01, cacheWrite: 0.1 },
-  { match: /qwen3-coder/i, label: "qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.03, cacheWrite: 0.3 }
+  { match: /gpt-6(?:\.\d+)?-luna/i, label: "gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.1 },
+  { match: /gpt-6(?:\.\d+)?-sol/i, label: "gpt-6-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
+  { match: /deepseek-v4(?:\.\d+)?-flash/i, label: "deepseek-v4.1-flash", input: 0.1, output: 0.4, cacheRead: 0.01, cacheWrite: 0.1 },
+  { match: /qwen3-coder/i, label: "qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.1, cacheWrite: 0.3 }
 ];
 
 const FALLBACK_RATE = {
@@ -127,6 +128,49 @@ function summarizeToolInput(input) {
   return candidate.replace(/\s+/g, " ").trim().slice(0, 56);
 }
 
+function normalizeUsage(usage) {
+  if (!usage || typeof usage !== "object") return null;
+
+  const isAnthropic =
+    usage.input_tokens !== undefined ||
+    usage.output_tokens !== undefined ||
+    usage.cache_read_input_tokens !== undefined ||
+    usage.cache_creation_input_tokens !== undefined;
+
+  if (isAnthropic) {
+    const inputTokens = Number(usage.input_tokens ?? 0);
+    const cacheReadTokens = Number(usage.cache_read_input_tokens ?? 0);
+    const cacheWriteTokens = Number(usage.cache_creation_input_tokens ?? 0);
+    const outputTokens = Number(usage.output_tokens ?? 0);
+    const totalCheck = inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens;
+    return totalCheck > 0
+      ? { inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, totalCheck }
+      : null;
+  }
+
+  const isOpenAI =
+    usage.prompt_tokens !== undefined || usage.completion_tokens !== undefined;
+
+  if (isOpenAI) {
+    const promptTokens = Number(usage.prompt_tokens ?? 0);
+    const cachedTokens = Number(
+      usage.prompt_tokens_details?.cached_tokens ?? usage.cached_tokens ?? 0
+    );
+    const cacheWriteTokens = Number(
+      usage.prompt_tokens_details?.cache_write_tokens ?? usage.cache_creation_input_tokens ?? 0
+    );
+    const inputTokens = Math.max(0, promptTokens - cachedTokens);
+    const cacheReadTokens = cachedTokens;
+    const outputTokens = Number(usage.completion_tokens ?? 0);
+    const totalCheck = inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens;
+    return totalCheck > 0
+      ? { inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, totalCheck }
+      : null;
+  }
+
+  return null;
+}
+
 function parseSessionFile(filePath) {
   const raw = readFileSync(filePath, "utf8");
   const lines = raw.split("\n");
@@ -183,35 +227,28 @@ function parseSessionFile(filePath) {
       }
     }
 
-    const usage = entry.message?.usage ?? entry.usage ?? entry.result?.usage;
-    if (usage && typeof usage === "object") {
-      const inputTokens = Number(usage.input_tokens ?? 0);
-      const cacheReadTokens = Number(usage.cache_read_input_tokens ?? 0);
-      const cacheWriteTokens = Number(usage.cache_creation_input_tokens ?? 0);
-      const outputTokens = Number(usage.output_tokens ?? 0);
-      const totalCheck = inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens;
-
-      if (totalCheck > 0) {
-        const model = entry.message?.model ?? entry.model ?? entry.result?.model ?? "unknown";
-        const record = {
-          model,
-          inputTokens,
-          cacheReadTokens,
-          cacheWriteTokens,
-          outputTokens
-        };
-        const msgId = entry.message?.id ?? entry.id;
-        if (msgId) {
-          const prev = usageByMsgId.get(msgId);
-          const prevTotal = prev
-            ? prev.inputTokens + prev.cacheReadTokens + prev.cacheWriteTokens + prev.outputTokens
-            : -1;
-          if (totalCheck >= prevTotal) {
-            usageByMsgId.set(msgId, record);
-          }
-        } else {
-          anonymousUsages.push(record);
+    const rawUsage = entry.message?.usage ?? entry.usage ?? entry.result?.usage;
+    const norm = normalizeUsage(rawUsage);
+    if (norm) {
+      const model = entry.message?.model ?? entry.model ?? entry.result?.model ?? "unknown";
+      const record = {
+        model,
+        inputTokens: norm.inputTokens,
+        cacheReadTokens: norm.cacheReadTokens,
+        cacheWriteTokens: norm.cacheWriteTokens,
+        outputTokens: norm.outputTokens
+      };
+      const msgId = entry.message?.id ?? entry.id;
+      if (msgId) {
+        const prev = usageByMsgId.get(msgId);
+        const prevTotal = prev
+          ? prev.inputTokens + prev.cacheReadTokens + prev.cacheWriteTokens + prev.outputTokens
+          : -1;
+        if (norm.totalCheck >= prevTotal) {
+          usageByMsgId.set(msgId, record);
         }
+      } else {
+        anonymousUsages.push(record);
       }
     }
   }
@@ -321,7 +358,7 @@ function main() {
     );
   }
   const tier3Calls = modelList
-    .filter((m) => /opus|fable/i.test(m.model))
+    .filter((m) => /opus|fable|astra/i.test(m.model))
     .reduce((sum, m) => sum + m.calls, 0);
   if (totals.calls > 0 && tier3Calls / totals.calls > 0.25) {
     recommendations.push(

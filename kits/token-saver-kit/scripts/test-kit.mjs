@@ -24,8 +24,11 @@ const AUDIT_PATH = path.join(KIT_ROOT, "scripts", "token-audit.mjs");
 const INSTALL_PATH = path.join(KIT_ROOT, "install.mjs");
 
 const tmpDir = mkdtempSync(path.join(os.tmpdir(), "token-saver-test-"));
-const trackerPath = path.join(os.tmpdir(), `token-saver-reads-${process.pid}.jsonl`);
-if (existsSync(trackerPath)) rmSync(trackerPath, { force: true });
+const ppidTrackerPath = path.join(os.tmpdir(), `token-saver-reads-${process.pid}.jsonl`);
+const testSessionId = `test-session-${process.pid}-${Date.now()}`;
+const sessionTrackerPath = path.join(os.tmpdir(), `token-saver-reads-${testSessionId}.jsonl`);
+if (existsSync(ppidTrackerPath)) rmSync(ppidTrackerPath, { force: true });
+if (existsSync(sessionTrackerPath)) rmSync(sessionTrackerPath, { force: true });
 
 let passed = 0;
 let failed = 0;
@@ -265,9 +268,170 @@ try {
     assert.ok(parsed.estimatedCostUsd > 0);
     assert.equal(parsed.topBloats[0].chars, 12000);
   });
+
+  // --- Regression tests ---
+
+  runTest("8. [regression] run-lean executes >130-char single-string shell command without truncation", () => {
+    const marker = "LONG_SHELL_CMD_TAIL_MARKER_OK";
+    const padding = "x".repeat(120);
+    const longShellCmd = `echo "${padding}" && echo "${marker}" && exit 23`;
+    assert.ok(longShellCmd.length > 130, `Test command must exceed 130 chars, got ${longShellCmd.length}`);
+
+    const res = spawnSync(process.execPath, [RUN_LEAN_PATH, longShellCmd], {
+      encoding: "utf8"
+    });
+    assert.equal(res.status, 23, `Expected exact exit code 23, got ${res.status}; out=${res.stdout} err=${res.stderr}`);
+    assert.match(res.stdout, new RegExp(marker), `Expected full untruncated stdout marker, got: ${res.stdout}`);
+  });
+
+  runTest("9. [regression] context-guard tracks duplicate reads via payload.session_id", () => {
+    const first = runGuard({
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: bigFile, offset: 51, limit: 40 }
+    });
+    assert.equal(first.status, 0, `First session_id read failed: ${first.stderr}`);
+    assert.equal(first.stderr.trim(), "", `Expected clean first read, got: ${first.stderr}`);
+    assert.ok(existsSync(sessionTrackerPath), "Expected session_id tracker file in tmpdir");
+
+    const second = runGuard({
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: bigFile, offset: 51, limit: 40 }
+    });
+    assert.equal(second.status, 0, `Second session_id read failed: ${second.stderr}`);
+    assert.match(second.stderr, /NOTE:/, `Expected duplicate NOTE: for same session_id, got: ${second.stderr}`);
+  });
+
+  runTest("10. [regression] context-guard resolves blocked dirs relative to payload.cwd", () => {
+    const nestedRepo = path.join(tmpDir, "build", "demo-repo");
+    const srcIndex = path.join(nestedRepo, "src", "index.ts");
+    const distBundle = path.join(nestedRepo, "dist", "bundle.js");
+    mkdirSync(path.dirname(srcIndex), { recursive: true });
+    mkdirSync(path.dirname(distBundle), { recursive: true });
+    writeFileSync(srcIndex, "export const ok = true;\n", "utf8");
+    writeFileSync(distBundle, "console.log('built');\n", "utf8");
+
+    const okRes = runGuard({
+      cwd: nestedRepo,
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: srcIndex }
+    });
+    assert.equal(
+      okRes.status,
+      0,
+      `Source file under parent /build/ must NOT be blocked; got exit ${okRes.status}: ${okRes.stderr}`
+    );
+
+    const blockedRes = runGuard({
+      cwd: nestedRepo,
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: distBundle }
+    });
+    assert.equal(blockedRes.status, 2, `dist/bundle.js inside repo MUST be blocked; got ${blockedRes.status}`);
+    assert.match(blockedRes.stderr, /BLOCKED/);
+  });
+
+  runTest("11. [regression] context-guard blocks >64KB 1-line blobs and offset-without-limit / limit>200 bypasses", () => {
+    const blobFile = path.join(tmpDir, "huge-one-line.json");
+    writeFileSync(blobFile, `{"data":"${"a".repeat(70000)}"}`, "utf8");
+
+    const blobRes = runGuard({
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: blobFile }
+    });
+    assert.equal(blobRes.status, 2, `Expected exit 2 for >64KB 1-line JSON blob, got ${blobRes.status}`);
+    assert.match(blobRes.stderr, /BLOCKED/);
+
+    const noLimitRes = runGuard({
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: bigFile, offset: 1 }
+    });
+    assert.equal(noLimitRes.status, 2, `Expected exit 2 for { offset: 1 } without limit, got ${noLimitRes.status}`);
+    assert.match(noLimitRes.stderr, /BLOCKED/);
+
+    const hugeLimitRes = runGuard({
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: bigFile, offset: 1, limit: 500 }
+    });
+    assert.equal(hugeLimitRes.status, 2, `Expected exit 2 for { offset: 1, limit: 500 }, got ${hugeLimitRes.status}`);
+    assert.match(hugeLimitRes.stderr, /BLOCKED/);
+
+    const nearEofRes = runGuard({
+      session_id: testSessionId,
+      tool_name: "Read",
+      tool_input: { file_path: bigFile, offset: 200 }
+    });
+    assert.equal(nearEofRes.status, 0, `Expected exit 0 for near-EOF read (61 lines remaining), got ${nearEofRes.status}`);
+  });
+
+  runTest("12. [regression] token-audit.mjs parses both Anthropic and OpenAI/OpenRouter usage schemas", () => {
+    const mixedFixture = path.join(tmpDir, "mixed-session.jsonl");
+    const records = [
+      // Anthropic schema: claude-sonnet-5 ($2/$10, $0.20 cache read)
+      // in=2000 ($0.004) + cache_r=8000 ($0.0016) + out=1000 ($0.01) = $0.0156
+      {
+        message: {
+          id: "anth_1",
+          model: "claude-sonnet-5",
+          usage: {
+            input_tokens: 2000,
+            cache_read_input_tokens: 8000,
+            cache_creation_input_tokens: 0,
+            output_tokens: 1000
+          }
+        }
+      },
+      // OpenAI/OpenRouter schema: openai/gpt-6.3-astra ($8/$40, $0.80 cache read)
+      // prompt_tokens=10000 with cached_tokens=7000 -> uncached=3000 ($0.024) + cache_r=7000 ($0.0056) + out=500 ($0.02) = $0.0496
+      {
+        id: "oai_1",
+        model: "openai/gpt-6.3-astra",
+        usage: {
+          prompt_tokens: 10000,
+          completion_tokens: 500,
+          prompt_tokens_details: {
+            cached_tokens: 7000
+          }
+        }
+      },
+      // OpenRouter qwen3-coder ($0.30/$1.00, $0.10 cache read)
+      // prompt_tokens=10000 with cached_tokens=5000 -> uncached=5000 ($0.0015) + cache_r=5000 ($0.0005) + out=1000 ($0.001) = $0.0030
+      {
+        id: "oai_2",
+        model: "qwen/qwen3-coder",
+        usage: {
+          prompt_tokens: 10000,
+          completion_tokens: 1000,
+          prompt_tokens_details: {
+            cached_tokens: 5000
+          }
+        }
+      }
+    ];
+    writeFileSync(mixedFixture, records.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf8");
+
+    const res = spawnSync(process.execPath, [AUDIT_PATH, mixedFixture, "--json"], {
+      encoding: "utf8"
+    });
+    assert.equal(res.status, 0, `Mixed schema audit failed: ${res.stderr}`);
+    const parsed = JSON.parse(res.stdout);
+    assert.equal(parsed.totals.calls, 3);
+    assert.equal(parsed.totals.inputTokens, 10000, "Must subtract cached_tokens from prompt_tokens (2000+3000+5000)");
+    assert.equal(parsed.totals.cacheReadTokens, 20000, "Must sum cache reads across both schemas (8000+7000+5000)");
+    assert.equal(parsed.totals.outputTokens, 2500, "Must sum outputs across both schemas (1000+500+1000)");
+    assert.equal(parsed.cacheHitRatePct, 66.7);
+    assert.equal(parsed.estimatedCostUsd, 0.0682);
+  });
 } finally {
   rmSync(tmpDir, { recursive: true, force: true });
-  if (existsSync(trackerPath)) rmSync(trackerPath, { force: true });
+  if (existsSync(ppidTrackerPath)) rmSync(ppidTrackerPath, { force: true });
+  if (existsSync(sessionTrackerPath)) rmSync(sessionTrackerPath, { force: true });
 }
 
 process.stdout.write(`\nSummary: ${passed} passed, ${failed} failed\n`);

@@ -16,6 +16,12 @@ function printUsage() {
   );
 }
 
+function quoteWinArg(arg) {
+  if (arg === "") return '""';
+  if (!/[\s"&|<>^()]/.test(arg)) return arg;
+  return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
+}
+
 function parseArgs(argv) {
   let maxLines = 60;
   let i = 0;
@@ -128,10 +134,18 @@ const cmdDisplay =
 const startMs = Date.now();
 const chunks = [];
 
-const useShell = cmdParts.length === 1 || process.platform === "win32";
-const child = useShell
-  ? spawn(cmdDisplay, { stdio: ["inherit", "pipe", "pipe"], shell: true })
-  : spawn(cmdParts[0], cmdParts.slice(1), { stdio: ["inherit", "pipe", "pipe"], shell: false });
+let child;
+if (cmdParts.length === 1) {
+  child = spawn(cmdParts[0], { stdio: ["inherit", "pipe", "pipe"], shell: true });
+} else if (process.platform === "win32") {
+  const winCmd = cmdParts.map(quoteWinArg).join(" ");
+  child = spawn(winCmd, { stdio: ["inherit", "pipe", "pipe"], shell: true });
+} else {
+  child = spawn(cmdParts[0], cmdParts.slice(1), {
+    stdio: ["inherit", "pipe", "pipe"],
+    shell: false
+  });
+}
 
 child.stdout.on("data", (chunk) => chunks.push(chunk));
 child.stderr.on("data", (chunk) => chunks.push(chunk));

@@ -55,7 +55,7 @@ EOF
 ollama create tier1-scout-local -f /tmp/Modelfile.tier1
 ```
 
-*(When calling `qwen3.5:9b` directly via Ollama API or LiteLLM, pass `think: false` / disable thinking in the template so Scout responds immediately without burning reasoning tokens on grep triage.)*
+*(On Ollama's OpenAI-compatible `/v1/chat/completions` endpoint, `think: false` is silently ignored — it only works on native `/api/chat`. Pass `"reasoning_effort": "none"` instead so `qwen3.5:9b` and `gemma4:12b` skip thinking and respond immediately.)*
 
 ### Option B: llama.cpp (`llama-server`)
 
@@ -109,10 +109,9 @@ Swap the `tier1-scout` entry to your local server (keeping `tier1-fallback` on O
       model: openai/tier1-scout-local
       api_base: http://127.0.0.1:11434/v1
       api_key: ollama
+      reasoning_effort: "none"   # Required on Ollama /v1/chat/completions (think: false is silently ignored)
       max_tokens: 4096
       timeout: 45
-      extra_body:
-        think: false
 ```
 
 ---
@@ -127,6 +126,7 @@ curl -s http://127.0.0.1:11434/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "tier1-scout-local",
+    "reasoning_effort": "none",
     "max_tokens": 128,
     "tools": [{
       "type": "function",

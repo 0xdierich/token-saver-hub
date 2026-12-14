@@ -11,11 +11,12 @@ Verified December 2026 OpenRouter API pricing ($ per 1M tokens):
 | Tier & Alias | Verified Model | Uncached Input | Cache Read | Output | Context |
 | --- | --- | --- | --- | --- | --- |
 | **Tier 1** (`tier1-scout`) | `openai/gpt-6-luna` | $0.10 | $0.01 | $0.50 | 1.1M |
-| **Tier 1** (fallback) | `deepseek/deepseek-v4-flash-0731` / `qwen/qwen3-coder` | $0.10–$0.30 | $0.01–$0.03 | $0.40–$1.00 | 262K+ |
+| **Tier 1** (fallback) | `deepseek/deepseek-v4.1-flash` | $0.10 | $0.01 | $0.40 | 262K+ |
+| **Tier 1** (fallback) | `qwen/qwen3-coder` | $0.30 | $0.10 | $1.00 | 262K |
 | **Tier 1** (local GPU) | `qwen3.5:9b` / `gemma4:12b` / `qwen3-coder:30b` | $0.00 | $0.00 | $0.00 | 16K–32K |
 | **Tier 2** (`tier2-builder`) | `anthropic/claude-sonnet-5` / `openai/gpt-6-sol` | $2.00 | $0.20 | $10.00 | 1M–1.1M |
 | **Tier 3** (`tier3-architect`) | `anthropic/claude-opus-5` | $5.00 | $0.50 | $25.00 | 1M |
-| **Tier 3** (heavy fallback) | `anthropic/claude-fable-5.2` | $8.00 | $0.20 | $40.00 | 1M |
+| **Tier 3** (heavy fallback) | `anthropic/claude-fable-5.2` / `openai/gpt-6.3-astra` | $8.00 | $0.20 / $0.80 | $40.00 | 1M–1.1M |
 
 ### Concrete Session Comparison (25-Turn Feature + Debug Task)
 - **Naive single-model frontier loop** (all 25 turns on `claude-opus-5`, raw 400-line reads & test dumps, avg 45k input/turn, cache thrashed across providers):
