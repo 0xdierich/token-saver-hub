@@ -59,7 +59,14 @@ export function App() {
         />
 
         <footer className="flex items-center justify-between gap-4 border-t border-zinc-900 pt-4 font-mono text-[11px] text-zinc-500">
-          <span>Static · Client-side unlock only</span>
+          <a
+            href="https://x.com/0xdierich"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-500 transition hover:text-zinc-200"
+          >
+            Built by @0xdierich
+          </a>
           {isDebug && (
             <button
               type="button"

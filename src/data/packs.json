@@ -21,7 +21,7 @@
       },
       {
         "name": "routing-cheatsheet.pdf",
-        "description": "One-page reference for tier thresholds, escalation triggers, and per-task token budgets."
+        "description": "Two-page decision matrix + 5 copy-paste slash commands for switching tiers manually."
       }
     ],
     "downloadZipUrl": "/downloads/token-saver-kit.zip",
