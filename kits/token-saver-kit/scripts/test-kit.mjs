@@ -202,6 +202,13 @@ try {
       assert.match(content, /maxTurns:\s*\d+/, `${agent} missing maxTurns frontmatter`);
     }
 
+    for (const cmd of ["scout.md", "build.md", "escalate.md", "handoff.md", "audit.md"]) {
+      const cmdPath = path.join(repoDir, ".claude", "commands", cmd);
+      assert.ok(existsSync(cmdPath), `Expected slash command installed at ${cmdPath}`);
+      const content = readFileSync(cmdPath, "utf8");
+      assert.match(content, /^---\n[\s\S]*description:/, `${cmd} missing description frontmatter`);
+    }
+
     const excludeContent = readFileSync(path.join(repoDir, ".git", "info", "exclude"), "utf8");
     assert.match(excludeContent, /^state\.md$/m);
 
@@ -427,6 +434,45 @@ try {
     assert.equal(parsed.totals.outputTokens, 2500, "Must sum outputs across both schemas (1000+500+1000)");
     assert.equal(parsed.cacheHitRatePct, 66.7);
     assert.equal(parsed.estimatedCostUsd, 0.0682);
+  });
+
+  runTest("13. install.mjs --target claude installs all 5 slash commands cleanly (and --target cursor does not)", () => {
+    const claudeOnlyDir = path.join(tmpDir, "repo-claude-only");
+    mkdirSync(claudeOnlyDir, { recursive: true });
+    const claudeRes = spawnSync(
+      process.execPath,
+      [INSTALL_PATH, "--target", "claude", "--dir", claudeOnlyDir],
+      { encoding: "utf8" }
+    );
+    assert.equal(claudeRes.status, 0, `Claude install failed: ${claudeRes.stderr}`);
+
+    const expectedChecks = [
+      ["scout.md", /Scout Brief/],
+      ["build.md", /run-lean\.mjs/],
+      ["escalate.md", /Escalation Packet/],
+      ["handoff.md", /state\.md/],
+      ["audit.md", /token-audit\.mjs/]
+    ];
+    for (const [cmd, pattern] of expectedChecks) {
+      const cmdPath = path.join(claudeOnlyDir, ".claude", "commands", cmd);
+      assert.ok(existsSync(cmdPath), `Missing .claude/commands/${cmd}`);
+      const raw = readFileSync(cmdPath, "utf8");
+      assert.match(raw, /^---\n[\s\S]*description:[\s\S]*\n---/, `${cmd} missing YAML frontmatter`);
+      assert.match(raw, pattern, `${cmd} missing expected directive ${pattern}`);
+    }
+
+    const cursorOnlyDir = path.join(tmpDir, "repo-cursor-only");
+    mkdirSync(cursorOnlyDir, { recursive: true });
+    const cursorRes = spawnSync(
+      process.execPath,
+      [INSTALL_PATH, "--target", "cursor", "--dir", cursorOnlyDir],
+      { encoding: "utf8" }
+    );
+    assert.equal(cursorRes.status, 0, `Cursor install failed: ${cursorRes.stderr}`);
+    assert.ok(
+      !existsSync(path.join(cursorOnlyDir, ".claude", "commands")),
+      "--target cursor must not create .claude/commands"
+    );
   });
 } finally {
   rmSync(tmpDir, { recursive: true, force: true });

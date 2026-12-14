@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:cheatsheet": "node scripts/build-cheatsheet.mjs",
     "build:kits": "node scripts/build-kits.mjs",
     "prebuild": "npm run build:kits",
     "build": "tsc -b && vite build",

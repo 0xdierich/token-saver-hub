@@ -6,7 +6,7 @@ Offloading `tier1-scout` to a local OpenAI-compatible server makes 45–60% of a
 
 ## 1. Verified Dec 2026 Local Models (Reliable Tool Calling)
 
-> **Avoid legacy `qwen2.5-coder:14b` for agentic loops:** Older Qwen 2.5 checkpoints frequently emit malformed JSON tool arguments or ignore `tool_choice` schemas under multi-step harnesses. Use late-2026 checkpoints with native function-calling compliance below.
+> **Avoid legacy `qwen2.5-coder:14b` for agentic loops:** Older Qwen 2.5 checkpoints frequently emit malformed JSON tool arguments or ignore `tool_choice` schemas under multi-step agent loops. Use late-2026 checkpoints with native function-calling compliance below.
 
 | GPU VRAM | Recommended Models | Quantization | Locked Context | KV Cache | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ vllm serve Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8 \
 
 ## 4. Wire Into `configs/openrouter-litellm.yaml`
 
-Swap the `tier1-scout` entry to your local server (keeping `tier1-fallback` on OpenRouter so offline/busy local requests fail over seamlessly):
+Swap the `tier1-scout` entry to your local server (keeping `tier1-fallback` on OpenRouter so offline/busy local requests fail over automatically):
 
 ```yaml
   - model_name: tier1-scout

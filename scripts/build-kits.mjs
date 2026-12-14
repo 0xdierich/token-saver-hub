@@ -73,22 +73,24 @@ async function buildKits() {
     const zipOutPath = path.join(downloadsDir, `${slug}.zip`);
     await writeFile(zipOutPath, zipBuffer);
 
-    const skillSrcPath = path.join(kitPath, "context-diet.skill.md");
-    let copiedSkill = false;
-    try {
-      const skillStat = await stat(skillSrcPath);
-      if (skillStat.isFile()) {
-        const skillOutPath = path.join(downloadsDir, "context-diet.skill.md");
-        await copyFile(skillSrcPath, skillOutPath);
-        copiedSkill = true;
+    const standaloneCopies = [];
+    for (const standaloneName of ["context-diet.skill.md", "routing-cheatsheet.pdf"]) {
+      const srcPath = path.join(kitPath, standaloneName);
+      try {
+        const fileStat = await stat(srcPath);
+        if (fileStat.isFile()) {
+          await copyFile(srcPath, path.join(downloadsDir, standaloneName));
+          standaloneCopies.push(standaloneName);
+        }
+      } catch {
+        // Optional standalone artifact not present in this kit
       }
-    } catch {
-      // Kit does not include context-diet.skill.md
     }
 
-    const skillNote = copiedSkill ? " + copied context-diet.skill.md" : "";
+    const copyNote =
+      standaloneCopies.length > 0 ? ` + copied ${standaloneCopies.join(", ")}` : "";
     console.log(
-      `[build:kits] ${slug}.zip (${files.length} files, ${zipBuffer.length} bytes)${skillNote}`
+      `[build:kits] ${slug}.zip (${files.length} files, ${zipBuffer.length} bytes)${copyNote}`
     );
   }
 }

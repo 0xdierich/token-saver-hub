@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Pack } from "../types/pack";
-import { getFollowIntentUrl, isValidPostUrl } from "../utils/unlock";
+import { diagnosePostUrl, getFollowIntentUrl } from "../utils/unlock";
+import { UnlockedView } from "./UnlockedView";
 
 interface UnlockFlowProps {
   pack: Pack;
@@ -57,25 +58,6 @@ function ClipboardIcon() {
   );
 }
 
-function DownloadIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className="h-4 w-4"
-    >
-      <path
-        d="M8 2.5v7.25m0 0L5.25 7M8 9.75 10.75 7M3 12.75h10"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function ExternalIcon() {
   return (
     <svg
@@ -95,17 +77,29 @@ function ExternalIcon() {
   );
 }
 
+function CornerCrosshairs() {
+  const base =
+    "pointer-events-none absolute z-10 select-none font-mono text-[11px] leading-none text-zinc-600";
+  return (
+    <>
+      <span aria-hidden="true" className={base + " -top-1.5 -left-1.5"}>+</span>
+      <span aria-hidden="true" className={base + " -top-1.5 -right-1.5"}>+</span>
+      <span aria-hidden="true" className={base + " -bottom-1.5 -left-1.5"}>+</span>
+      <span aria-hidden="true" className={base + " -right-1.5 -bottom-1.5"}>+</span>
+    </>
+  );
+}
+
 export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
   const [step, setStep] = useState<FlowStep>(unlocked ? 3 : 1);
   const [urlInput, setUrlInput] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [clipboardHint, setClipboardHint] = useState<string | null>(null);
   const [awaitingFollow, setAwaitingFollow] = useState(false);
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(2.5);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const cleanupFollowRef = useRef<(() => void) | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
 
   const clearFollowWatch = useCallback(() => {
     if (cleanupFollowRef.current) {
@@ -125,24 +119,14 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
   useEffect(() => {
     return () => {
       clearFollowWatch();
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
     };
   }, [clearFollowWatch]);
 
   const validateAndAdvance = useCallback(
     (candidate: string) => {
-      const trimmed = candidate.trim();
-      if (!trimmed) {
-        setValidationError("Paste the X post link to continue.");
-        return;
-      }
-
-      if (!isValidPostUrl(trimmed, pack.postId)) {
-        setValidationError(
-          "Link does not match this kit's X post. Copy the link directly from the post (x.com/.../status/...) and paste it here."
-        );
+      const diagnosis = diagnosePostUrl(candidate, pack.postId);
+      if (!diagnosis.ok) {
+        setValidationError(diagnosis.message);
         return;
       }
 
@@ -152,6 +136,29 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
     },
     [pack.postId]
   );
+
+  useEffect(() => {
+    if (step !== 1) return;
+
+    const handleGlobalPaste = (event: ClipboardEvent) => {
+      const active = document.activeElement;
+      const isOurInput = active === inputRef.current;
+      const tag = active?.tagName.toLowerCase();
+      if (!isOurInput && (tag === "input" || tag === "textarea")) {
+        return;
+      }
+
+      const pasted = event.clipboardData?.getData("text")?.trim();
+      if (!pasted) return;
+
+      event.preventDefault();
+      setUrlInput(pasted);
+      validateAndAdvance(pasted);
+    };
+
+    window.addEventListener("paste", handleGlobalPaste);
+    return () => window.removeEventListener("paste", handleGlobalPaste);
+  }, [step, validateAndAdvance]);
 
   const handleSubmitLink = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -164,7 +171,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
 
     if (!navigator.clipboard?.readText) {
       inputRef.current?.focus();
-      setClipboardHint("Clipboard API unavailable — paste manually with Ctrl+V / Cmd+V.");
+      setClipboardHint("Clipboard API unavailable — press Cmd+V / Ctrl+V anywhere.");
       return;
     }
 
@@ -179,7 +186,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
       validateAndAdvance(text);
     } catch {
       inputRef.current?.focus();
-      setClipboardHint("Clipboard permission blocked — press Ctrl+V / Cmd+V in the box.");
+      setClipboardHint("Clipboard permission blocked — press Cmd+V / Ctrl+V anywhere.");
     }
   };
 
@@ -193,8 +200,11 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
   const handleFollowClick = () => {
     clearFollowWatch();
     setAwaitingFollow(true);
+    setRemainingSeconds(2.5);
 
+    const startedAt = Date.now();
     let settled = false;
+
     const finish = () => {
       if (settled) return;
       settled = true;
@@ -208,6 +218,12 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
       }
     };
 
+    const countdownInterval = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const left = Math.max(0, (2500 - elapsed) / 1000);
+      setRemainingSeconds(left);
+    }, 100);
+
     const armListenersTimer = window.setTimeout(() => {
       window.addEventListener("focus", handleWindowFocus);
       document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -216,6 +232,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
     const fallbackTimer = window.setTimeout(finish, 2500);
 
     cleanupFollowRef.current = () => {
+      window.clearInterval(countdownInterval);
       window.clearTimeout(armListenersTimer);
       window.clearTimeout(fallbackTimer);
       window.removeEventListener("focus", handleWindowFocus);
@@ -223,68 +240,26 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
     };
   };
 
-  const handleCopyPrompt = async () => {
-    let didCopy = false;
-
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(pack.testPrompt);
-        didCopy = true;
-      } catch {
-        didCopy = false;
-      }
-    }
-
-    if (!didCopy) {
-      try {
-        const textarea = document.createElement("textarea");
-        textarea.value = pack.testPrompt;
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.select();
-        didCopy = document.execCommand("copy");
-        document.body.removeChild(textarea);
-      } catch {
-        didCopy = false;
-      }
-    }
-
-    if (didCopy) {
-      setCopiedPrompt(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedPrompt(false);
-        copyTimerRef.current = null;
-      }, 2000);
-    }
-  };
-
-  const steps: Array<{ id: FlowStep; label: string }> = [
-    { id: 1, label: "Paste link" },
-    { id: 2, label: "Follow" },
-    { id: 3, label: "Unlocked" }
+  const steps: Array<{ id: FlowStep; idx: string; label: string }> = [
+    { id: 1, idx: "01", label: "Paste link" },
+    { id: 2, idx: "02", label: "Follow" },
+    { id: 3, idx: "03", label: "Unlocked" }
   ];
 
   const followUrl = getFollowIntentUrl(pack.xHandle);
 
   const inputBorderClass = validationError
     ? "border-red-500/70 focus:border-red-400"
-    : "border-zinc-800 focus:border-zinc-500";
-
-  const copyButtonClass = copiedPrompt
-    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-    : "border-zinc-700/80 bg-zinc-900 text-zinc-200 hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-50";
+    : "border-[#242429] focus:border-zinc-500";
 
   return (
     <section
       aria-label="Unlock kit"
-      className="overflow-hidden rounded-lg border border-zinc-800/90 bg-zinc-900/60"
+      className="relative rounded-lg border border-[#1F1F23] bg-[#0D0D10]"
     >
-      <div className="border-b border-zinc-800/80 bg-zinc-900/90 px-4 py-3 sm:px-5">
+      <CornerCrosshairs />
+
+      <div className="rounded-t-lg border-b border-[#1F1F23] bg-[#111114] px-4 py-3 sm:px-5">
         <ol className="grid grid-cols-3 gap-2">
           {steps.map((item) => {
             const isComplete = step > item.id || (step === 3 && item.id === 3);
@@ -296,14 +271,15 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
               >
                 <span
                   className={
-                    isComplete
-                      ? "flex h-5 w-5 shrink-0 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                    "flex h-5 min-w-[1.5rem] shrink-0 items-center justify-center rounded border px-1 tabular-nums " +
+                    (isComplete
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
                       : isActive
-                        ? "flex h-5 w-5 shrink-0 items-center justify-center rounded border border-zinc-500 bg-zinc-100 font-semibold text-zinc-950"
-                        : "flex h-5 w-5 shrink-0 items-center justify-center rounded border border-zinc-800 bg-zinc-950 text-zinc-500"
+                        ? "border-zinc-400 bg-zinc-100 font-semibold text-zinc-950"
+                        : "border-[#242429] bg-[#09090B] text-zinc-500")
                   }
                 >
-                  {isComplete ? <CheckIcon className="h-3 w-3" /> : item.id}
+                  {isComplete ? <CheckIcon className="h-3 w-3" /> : item.idx}
                 </span>
                 <span
                   className={
@@ -326,11 +302,16 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
         {step === 1 && (
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-base font-medium text-zinc-100">
-                Paste the X post link
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-medium text-zinc-100">
+                  Paste the X post link
+                </h2>
+                <span className="rounded border border-[#242429] bg-[#141418] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+                  Cmd/Ctrl+V anywhere
+                </span>
+              </div>
               <p className="text-sm text-zinc-400">
-                Copy the share link from the X post and paste it below to unlock Step 2.
+                Copy the share URL from the X post to verify and advance to Step 2.
               </p>
             </div>
 
@@ -349,15 +330,18 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
                       if (validationError) setValidationError(null);
                       if (clipboardHint) setClipboardHint(null);
                     }}
-                    placeholder="https://x.com/..."
+                    placeholder="https://x.com/0xdierich/status/..."
                     aria-label="X post URL"
                     aria-invalid={validationError ? "true" : "false"}
-                    className={"w-full rounded-md border bg-zinc-950 py-2.5 pl-3 pr-20 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none sm:text-sm " + inputBorderClass}
+                    className={
+                      "w-full rounded-md border bg-[#070709] py-2.5 pl-3 pr-20 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none sm:text-sm " +
+                      inputBorderClass
+                    }
                   />
                   <button
                     type="button"
-                    onClick={handlePasteClick}
-                    className="absolute right-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-700/80 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-50"
+                    onClick={() => void handlePasteClick()}
+                    className="absolute right-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#27272A] bg-[#141418] px-2.5 py-1.5 font-mono text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 hover:text-zinc-50"
                   >
                     <ClipboardIcon />
                     <span>Paste</span>
@@ -375,14 +359,16 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
               {validationError && (
                 <p
                   role="alert"
-                  className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs leading-relaxed text-red-300"
+                  className="rounded-md border border-red-500/35 bg-red-500/10 px-3 py-2 font-mono text-[11px] leading-relaxed text-red-300"
                 >
                   {validationError}
                 </p>
               )}
 
               {clipboardHint && !validationError && (
-                <p className="text-xs text-zinc-400">{clipboardHint}</p>
+                <p className="font-mono text-[11px] text-zinc-400">
+                  {clipboardHint}
+                </p>
               )}
             </form>
           </div>
@@ -390,9 +376,9 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
 
         {step === 2 && (
           <div className="space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-emerald-300">
               <CheckIcon className="h-3.5 w-3.5" />
-              <span>Post link verified</span>
+              <span>[OK] Post link verified</span>
             </div>
 
             <div className="space-y-1">
@@ -400,7 +386,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
                 Follow @{pack.xHandle} on X
               </h2>
               <p className="text-sm text-zinc-400">
-                Click below to open X in a new tab. Downloads unlock as soon as you return.
+                Opens X in a new tab. Downloads unlock immediately on tab return or after the 2.5s timer.
               </p>
             </div>
 
@@ -417,96 +403,26 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
               </a>
 
               {awaitingFollow && (
-                <div className="flex items-center gap-2 font-mono text-xs text-emerald-400">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                  <span>Waiting for return — unlocking automatically…</span>
+                <div className="space-y-2 rounded-md border border-[#1F1F23] bg-[#070709] p-3">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-emerald-300">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      <span>Waiting for tab return...</span>
+                    </span>
+                    <span className="tabular-nums text-zinc-400">
+                      auto-unlocking in {remainingSeconds.toFixed(1)}s
+                    </span>
+                  </div>
+                  <div className="h-[2px] w-full overflow-hidden bg-zinc-800">
+                    <div className="animate-unlock-progress h-full w-full bg-emerald-400" />
+                  </div>
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {step === 3 && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-emerald-300">
-                <CheckIcon className="h-3.5 w-3.5" />
-                <span>Unlocked</span>
-              </div>
-              <span className="font-mono text-[11px] text-zinc-500">
-                Saved in this browser
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <a
-                href={pack.downloadZipUrl}
-                download
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-white active:scale-[0.99]"
-              >
-                <DownloadIcon />
-                <span>Download full kit (.zip)</span>
-              </a>
-
-              <a
-                href={pack.downloadMdUrl}
-                download
-                className="inline-flex items-center justify-center gap-2 rounded-md border border-zinc-700 bg-zinc-950 px-4 py-2.5 font-mono text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 hover:text-zinc-50 sm:shrink-0"
-              >
-                <DownloadIcon />
-                <span>context-diet.skill.md</span>
-              </a>
-            </div>
-
-            <div className="space-y-2.5">
-              <h3 className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                One-time setup
-              </h3>
-              <ol className="space-y-2.5 rounded-md border border-zinc-800/80 bg-zinc-950/80 p-4">
-                {pack.setupSteps.map((line, index) => (
-                  <li
-                    key={line}
-                    className="flex items-start gap-3 text-xs leading-relaxed text-zinc-300 sm:text-sm"
-                  >
-                    <span className="mt-0.5 font-mono text-[11px] text-zinc-500">
-                      0{index + 1}
-                    </span>
-                    <span>{line}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                  Test prompt
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleCopyPrompt}
-                  className={"inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs transition " + copyButtonClass}
-                >
-                  {copiedPrompt ? (
-                    <>
-                      <CheckIcon className="h-3.5 w-3.5" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <ClipboardIcon />
-                      <span>Copy prompt</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-zinc-800/80 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-200 select-all sm:text-[13px]">
-                {pack.testPrompt}
-              </pre>
-            </div>
-          </div>
-        )}
+        {step === 3 && <UnlockedView pack={pack} />}
       </div>
     </section>
   );

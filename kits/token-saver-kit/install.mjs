@@ -226,6 +226,9 @@ function main() {
     for (const agentFile of ["scout.md", "builder.md", "architect.md"]) {
       planner.copyAsset(`agents/${agentFile}`, path.join(dir, ".claude", "agents", agentFile));
     }
+    for (const cmdFile of ["scout.md", "build.md", "escalate.md", "handoff.md", "audit.md"]) {
+      planner.copyAsset(`commands/${cmdFile}`, path.join(dir, ".claude", "commands", cmdFile));
+    }
     planner.copyAsset(
       "context-diet.skill.md",
       path.join(dir, ".claude", "skills", "context-diet", "SKILL.md")
@@ -250,7 +253,7 @@ function main() {
     planner.writeText(path.join(dir, ".cursor", "rules", "context-diet.mdc"), contextDietMdc);
   }
 
-  // 4. Generic harnesses (OpenCode, Codex, Hermes, Capy, Windsurf)
+  // 4. Generic coding agents (OpenCode, Codex, Hermes, Capy, Windsurf)
   if (includeGeneric) {
     planner.copyAsset(
       "context-diet.skill.md",

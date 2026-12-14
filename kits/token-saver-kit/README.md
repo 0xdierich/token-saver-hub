@@ -1,6 +1,6 @@
 # Token Saver Kit
 
-Executable 3-tier model routing, deterministic context guardrails, log compression, and token/cache auditing for Claude Code, Cursor, and terminal coding harnesses (OpenCode, Codex, Hermes, Capy, Windsurf). Zero external npm dependencies — pure Node.js ESM.
+Executable 3-tier model routing, deterministic context guardrails, log compression, and token/cache auditing for Claude Code, Cursor, and terminal coding agents (OpenCode, Codex, Hermes, Capy, Windsurf). Zero external npm dependencies — pure Node.js ESM.
 
 ## Contents
 
@@ -11,12 +11,14 @@ Executable 3-tier model routing, deterministic context guardrails, log compressi
 | `context-diet.skill.md` | Cache-aware context conservation skill |
 | `hooks/context-guard.mjs` | Claude Code `PreToolUse` hook hard-blocking lockfiles, build dirs & blind >200-line reads |
 | `agents/{scout,builder,architect}.md` | Isolated Claude Code subagents (Haiku → Sonnet → Opus) |
+| `commands/{scout,build,escalate,handoff,audit}.md` | 5 executable Claude Code slash commands (`/scout`, `/build`, `/escalate`, `/handoff`, `/audit`) |
 | `scripts/run-lean.mjs` | CLI log compressor preserving full logs in `/tmp` and exact child exit codes |
 | `scripts/token-audit.mjs` | Claude Code JSONL token, cache hit-rate & Dec 2026 USD cost auditor |
-| `scripts/test-kit.mjs` | 7-check deterministic self-test suite (<3s, zero deps) |
+| `scripts/test-kit.mjs` | 14-check deterministic self-test suite (<3s, zero deps) |
 | `install.mjs` | Safe cross-platform installer (`--dry-run`, `--target claude|cursor|generic|all`) |
 | `configs/openrouter-litellm.yaml` | Dec 2026 OpenRouter + LiteLLM 3-tier proxy with provider cache-pinning |
 | `configs/local-tier1-guide.md` | $0 local GPU setup for `tier1-scout` (`qwen3.5:9b`, `gemma4:12b`, `qwen3-coder:30b`) |
+| `routing-cheatsheet.pdf` | Print-safe 2-page A4 Swiss field datasheet (routing matrix, SVG flowchart, commands & wireframes) |
 
 ---
 
@@ -36,9 +38,9 @@ node scripts/test-kit.mjs
 ```
 
 ### What `install.mjs` Configures
-- **Claude Code (`--target claude`):** Installs `.claude/hooks/context-guard.mjs`, safely merges the `PreToolUse` `Read|Bash` hook into `.claude/settings.json` (idempotent, preserves existing hooks), installs `.claude/agents/{scout,builder,architect}.md` and `.claude/skills/context-diet/SKILL.md`, and appends `@AGENTS.md` to `CLAUDE.md`.
+- **Claude Code (`--target claude`):** Installs `.claude/hooks/context-guard.mjs`, safely merges the `PreToolUse` `Read|Bash` hook into `.claude/settings.json` (idempotent, preserves existing hooks), installs `.claude/agents/{scout,builder,architect}.md`, `.claude/commands/{scout,build,escalate,handoff,audit}.md`, and `.claude/skills/context-diet/SKILL.md`, and appends `@AGENTS.md` to `CLAUDE.md`.
 - **Cursor (`--target cursor`):** Generates a lean (<120 words) `.cursor/rules/token-saver.mdc` (`alwaysApply: true`) and an on-demand `.cursor/rules/context-diet.mdc` (`alwaysApply: false`, Apply Intelligently).
-- **Generic harnesses (`--target generic`):** Installs `.agents/skills/context-diet/SKILL.md`, root `AGENTS.md` (never overwrites an existing one), and `.token-saver/` utilities.
+- **Generic coding agents (`--target generic`):** Installs `.agents/skills/context-diet/SKILL.md`, root `AGENTS.md` (never overwrites an existing one), and `.token-saver/` utilities.
 - **Git hygiene:** Appends `state.md` to `.git/info/exclude` automatically.
 
 ---
