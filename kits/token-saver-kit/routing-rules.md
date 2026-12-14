@@ -1,109 +1,86 @@
-# Routing Rules — 3-Tier Matrix, Thresholds & Anti-Patterns
+# Routing Rules — Deep Reference (Load On Demand Only)
 
-Companion specification to `AGENTS.md`. Use these concrete limits to keep ~70–85% of agent turns on Tier 1/2 and reserve Tier 3 strictly for high-leverage reasoning.
-
----
-
-## 1. Detailed Routing Matrix
-
-| Dimension | Tier 1 — Scout & Grunt | Tier 2 — Builder | Tier 3 — Escalation / Architect |
-| --- | --- | --- | --- |
-| **Router Alias** | `tier1-scout` | `tier2-builder` | `tier3-architect` |
-| **Model Class** | Cheap cloud or local open-weight (DeepSeek V3/Chat, Qwen 2.5 Coder, local Gemma/Qwen via Ollama) | Fast mid-tier coding model (Claude Sonnet, GPT-4.1) | Frontier reasoning model (Claude Opus, o3) |
-| **Target Share of Turns** | 45–60% | 30–45% | ≤ 10% |
-| **Max Input Context / Turn** | 12k tokens (16k max local) | 24k tokens | 32k tokens (curated packet only) |
-| **Max Output / Turn** | 2,048 tokens | 4,096 tokens | 8,192 tokens |
-| **Max Turns / Subtask** | 8 turns | 12 turns | 4 turns |
-| **Primary Inputs** | Repo tree, `rg` matches, raw logs to compress, single-file snippets | Locked plan + exact `file:line` ranges | Spec brief OR 2-strike escalation packet (≤ 25 lines) |
-| **Expected Artifact** | File map, compressed log summary, boilerplate tests, docs, clean small diff | Working, verified feature or bug-fix diff | Locked architecture plan (file-level checklist) OR root-cause diagnosis |
+Do **not** auto-load this file into every turn. Consult it when tuning budgets, auditing spend with `token-audit.mjs`, or resolving a tier ambiguity.
 
 ---
 
-## 2. Task-to-Tier Classification
+## 1. Dec 2026 Cost Math — Why 3-Tier + Prompt Caching Cuts Burn ~70%
 
-| Task | Tier | Hard Budget | Notes |
-| --- | --- | --- | --- |
-| Map repo layout, locate symbols, list callers | **Tier 1** | ≤ 6k in / 2 turns | Use `rg --files` + `rg -n` |
-| Summarize failing CI, build, or test logs | **Tier 1** | ≤ 12k in / 1 turn | Output ≤ 40-line compressed brief |
-| Rename symbol/CSS class, update copy, sort imports | **Tier 1** | ≤ 8k in / 3 turns | Mechanical edit + verify |
-| Write boilerplate unit tests from existing patterns | **Tier 1** | ≤ 12k in / 4 turns | Feed 1 reference test + target function |
-| Write/update README, JSDoc, changelog, PR body | **Tier 1** | ≤ 10k in / 2 turns | Feed `git diff --stat` + targeted hunks |
-| Implement scoped feature (1–5 files, plan locked) | **Tier 2** | ≤ 24k in / 10 turns | Must have target files identified first |
-| Add API pagination, validation, UI component wiring | **Tier 2** | ≤ 20k in / 8 turns | Run targeted tests after edits |
-| Fix reproducible single-subsystem bug | **Tier 2** | ≤ 20k in / 6 turns | Escalate on Strike 2 |
-| Initial system architecture, DB schema, auth boundary | **Tier 3** | ≤ 32k in / 3 turns | Output must end with Tier 2 file checklist |
-| Non-deterministic race condition, memory leak, deadlock | **Tier 3** | ≤ 24k in / 4 turns | Only after Tier 1 isolates repro + logs |
-| Bug that failed 2 distinct fix attempts in Tier 1/2 | **Tier 3** | ≤ 24k in / 3 turns | Must pass 2-strike escalation packet |
+Verified December 2026 OpenRouter API pricing ($ per 1M tokens):
 
----
+| Tier & Alias | Verified Model | Uncached Input | Cache Read | Output | Context |
+| --- | --- | --- | --- | --- | --- |
+| **Tier 1** (`tier1-scout`) | `openai/gpt-6-luna` | $0.10 | $0.01 | $0.50 | 1.1M |
+| **Tier 1** (fallback) | `deepseek/deepseek-v4-flash-0731` / `qwen/qwen3-coder` | $0.10–$0.30 | $0.01–$0.03 | $0.40–$1.00 | 262K+ |
+| **Tier 1** (local GPU) | `qwen3.5:9b` / `gemma4:12b` / `qwen3-coder:30b` | $0.00 | $0.00 | $0.00 | 16K–32K |
+| **Tier 2** (`tier2-builder`) | `anthropic/claude-sonnet-5` / `openai/gpt-6-sol` | $2.00 | $0.20 | $10.00 | 1M–1.1M |
+| **Tier 3** (`tier3-architect`) | `anthropic/claude-opus-5` | $5.00 | $0.50 | $25.00 | 1M |
+| **Tier 3** (heavy fallback) | `anthropic/claude-fable-5.2` | $8.00 | $0.20 | $40.00 | 1M |
 
-## 3. Hard Token & Turn Thresholds
+### Concrete Session Comparison (25-Turn Feature + Debug Task)
+- **Naive single-model frontier loop** (all 25 turns on `claude-opus-5`, raw 400-line reads & test dumps, avg 45k input/turn, cache thrashed across providers):
+  - ~1.12M input tokens (50% uncached @ $5, 50% cached @ $0.50) ≈ $3.08 + 50k output @ $25 ≈ $1.25 → **~$4.33 / task**.
+- **Token Saver Kit loop** (10 turns isolated in `scout` on `gpt-6-luna`/$0 local, 13 turns in `builder` on `claude-sonnet-5` with provider-pinned 85% cache hit rate and `run-lean.mjs` compressed logs, 2 turns in `architect` on `claude-opus-5`):
+  - Scout: 120k in + 8k out on `gpt-6-luna` ≈ **$0.02** (or **$0.00** local)
+  - Builder: 300k in (85% cache read @ $0.20 + 15% uncached @ $2.00) ≈ $0.14 + 28k out @ $10 ≈ $0.28 → **$0.42**
+  - Architect (initial spec only): 30k in + 6k out on `claude-opus-5` ≈ **$0.30**
+  - **Total: ~$0.74 / task (~83% reduction)** — and ~65–75% even on bug-heavy sessions with a 2-strike escalation.
 
-Enforce these cutoffs mechanically — do not let a session drift past them:
-
-1. **Session Reset Cutoff:** If a conversation exceeds **20 turns** OR **40k cumulative prompt tokens** OR **60% of the active model's effective context window**, stop, write `state.md` (<40 lines), and start a fresh session.
-2. **File Read Cutoff:** Never read a full file exceeding **150 lines**. Search with `rg -n` first and read only the matching 40–120 line window.
-3. **Terminal Output Cutoff:** Never keep more than **80 lines** of test, build, or compiler output in context.
-4. **Tier 3 Turn Cutoff:** A Tier 3 block must finish in **≤ 4 turns**. If it is still open after 4 turns, the problem statement is underspecified — drop back to Tier 1 to gather concrete facts/repro logs before re-invoking Tier 3.
-5. **Spec Lock Handoff:** Every Tier 3 design turn must terminate with:
-   - Exact files to create/modify
-   - Public interfaces / data shapes
-   - Edge cases to test
-   - Exact verification command
-   Then immediately hand off execution to Tier 2.
+Three mechanisms drive the savings:
+1. **Subagent context isolation:** `scout` reads files and logs in its own short-lived window and returns only a ≤ 25-line brief to the main thread.
+2. **Provider-pinned prompt caching:** Pinning upstream provider order (`Anthropic` → `Amazon Bedrock`, `OpenAI` → `Azure`) keeps prefix cache reads at **90% off** instead of bouncing across providers and paying cold cache-write penalties.
+3. **Deterministic guardrails:** `hooks/context-guard.mjs` physically blocks lockfile/blind-read bombs before they ever enter the prompt; `scripts/run-lean.mjs` caps noisy terminal output at ≤ 60 lines.
 
 ---
 
-## 4. Concrete Escalation & De-escalation Triggers
+## 2. Task-to-Tier Classification Matrix
 
-### Escalate Tier 1 → Tier 2 when ANY of these hold:
-- The edit crosses **≥ 3 coupled files** with shared state or type contracts.
-- The task requires designing non-trivial control flow, error handling, or async state transitions.
-- Tier 1 introduces a logic/type regression on its first fix attempt (not a trivial typo).
+| Task | Tier / Subagent | Max Turns | Input Budget / Turn | Required Output |
+| --- | --- | --- | --- | --- |
+| Repo layout mapping, caller/symbol search | **Tier 1** (`scout`) | 4 | ≤ 12k | ≤ 25-line brief with `file:line` spans |
+| CI / test / compiler log triage | **Tier 1** (`scout`) | 2 | ≤ 12k | Root error + top 5 app stack frames |
+| Mechanical rename, copy tweak, docs, boilerplate tests | **Tier 1** (`scout` / `tier1-scout`) | 6 | ≤ 12k | Minimal verified diff |
+| Scoped feature (1–5 files, plan & targets locked) | **Tier 2** (`builder`) | 12 | ≤ 32k | Verified diff + `run-lean.mjs` proof |
+| Reproducible single-subsystem bug fix | **Tier 2** (`builder`) | 8 | ≤ 32k | Verified diff (escalate on Strike 2) |
+| New subsystem architecture, DB migration, auth/crypto boundary | **Tier 3** (`architect`) | 4 | ≤ 32k | Locked file checklist + verification cmd |
+| 2-strike bug, concurrency race, memory leak, deadlock | **Tier 3** (`architect`) | 4 | ≤ 32k | Root cause + minimal patch plan |
 
-### Escalate Tier 1/2 → Tier 3 ONLY when ONE of these holds:
-1. **2-Strike Rule:** Two **distinct** patches failed to resolve the exact same failing test, runtime error, or broken invariant.
-2. **High-Blast-Radius Design:** Initial architecture for a new subsystem, irreversible database migration, security/auth/crypto boundary, or cross-service contract.
-3. **Conflicting Evidence:** Logs and code contradict each other (e.g., concurrency race, subtle caching invalidation, compiler/bundler bug) after Tier 1 has already isolated a minimal repro.
+---
 
-### Mandatory Escalation Packet (≤ 25 Lines)
-Never pass raw conversation history to Tier 3. Start a clean turn or sub-call with only:
+## 3. Mandatory 2-Strike Escalation Packet (≤ 25 Lines)
+
+Never drag a 40-turn conversation into Tier 3. Pass only this packet to `architect` / `tier3-architect`:
 
 ```markdown
 ## Escalation Packet
 - **Goal:** <1 sentence>
-- **Repro:** `<exact command>` -> exits <code >
-- **Signal:** <top error message + ≤ 5 app stack frames>
-- **Strike 1:** Tried <change A>; failed because <observed outcome>.
-- **Strike 2:** Tried <change B>; failed because <observed outcome>.
-- **Targets:** `path/a.ts:42-95`, `path/b.ts:110-148`
+- **Repro:** `node .token-saver/scripts/run-lean.mjs -- <cmd>` → exits <code>
+- **Failure Signal:** <first unique error + ≤ 5 app stack frames>
+- **Strike 1:** Changed <X>; still failed with <observed result>.
+- **Strike 2:** Changed <Y>; still failed with <observed result>.
+- **Exact Spans:** `src/a.ts:42-95`, `src/b.ts:110-148`
 ```
 
-### De-escalate Tier 3 → Tier 2/1 IMMEDIATELY when:
-- Architecture checklist is approved -> switch to **Tier 2** to code.
-- Root cause of a 2-strike bug is identified with a clear patch -> switch to **Tier 2** to apply and verify.
-- Code is green and only tests, lint fixes, docs, or PR notes remain -> switch to **Tier 1**.
+---
+
+## 4. Cache-Aware Reset Policy
+
+Prompt caches expire after ~5 minutes of inactivity and give ~90% input discounts when prefixes stay identical.
+
+- **Keep the session warm** while iterating on the same feature/bug under ~60k tokens — resetting every 10 turns *increases* cost by forcing cold cache writes.
+- **Flush to `state.md` (<40 lines) and reset** when:
+  1. Switching to an unrelated task (old files become pure dead weight),
+  2. Escalating to Tier 3 (start `architect` clean with the 25-line packet),
+  3. Two failed attempts polluted history with contradictory dead-end patches, or
+  4. Active context passes **~60k–80k tokens** (or `token-audit.mjs` shows cache hit rate < 60%).
 
 ---
 
-## 5. Anti-Patterns — What NEVER to Send to Tier 3
+## 5. Anti-Patterns — What NEVER Goes to Tier 3
 
-Sending any of the following to a frontier model is pure token waste:
-
-1. **Blind Repo Exploration:** "Explore this codebase and tell me how auth works." → Always run on **Tier 1** first.
-2. **Raw Logs or Full Diffs:** Pasting 800 lines of Vitest/Jest/pytest/CI output or a full `git diff` into Tier 3 → Summarize to ≤ 40 lines on **Tier 1** first.
-3. **Mechanical Edits & Formatting:** Renames, import cleanup, ESLint/Prettier fixes, CSS tweaks, copy updates, or JSON edits → **Tier 1**.
-4. **Boilerplate Tests & Docs:** Repetitive unit tests, mock fixtures, READMEs, JSDoc, or commit messages → **Tier 1**.
-5. **Dirty 50-Turn Debug Loops:** Escalating while dragging 60k tokens of failed attempts and stale file reads → Write `state.md` + 25-line escalation packet, then call **Tier 3** clean.
-6. **Retry Without New Evidence:** Re-prompting Tier 3 with "still broken, try again" without a compressed error diff or fresh observation → Gather signal on **Tier 1** first.
-7. **Post-Fix Lingering:** Leaving the harness pinned to `tier3-architect` after the hard bug is solved → Switch back immediately.
-
----
-
-## 6. Quick Manual Tier Switching (No Proxy Required)
-
-If your harness does not auto-route via LiteLLM, switch models explicitly at phase boundaries:
-
-- **Start of task (Explore/Triage):** Switch to Tier 1 (`/model tier1-scout` or cheap/local model) -> produce file map + compressed error brief.
-- **Build phase (Plan locked):** Switch to Tier 2 (`/model tier2-builder`) -> implement and run targeted tests.
-- **Design or Strike 2:** Switch to Tier 3 (`/model tier3-architect`) -> paste 25-line escalation packet -> get root cause/plan -> immediately switch back to Tier 2/1.
+1. **Repo exploration** ("look around and explain how auth works") → run `scout` first.
+2. **Raw test/CI logs or full `git diff`** → compress with `run-lean.mjs` or `scout` first.
+3. **Direct file editing on Opus/Fable** → `architect` is read-only; `builder` applies patches.
+4. **Mechanical edits, CSS tweaks, lint fixes, docs, boilerplate tests** → Tier 1.
+5. **Re-prompting without new signal** ("still broken, try again") → capture fresh compressed repro first.
+6. **Mid-session model thrashing across unpinned providers** → destroys prompt cache locality.

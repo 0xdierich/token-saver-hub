@@ -1,4 +1,4 @@
-# Token Saver Kit — OpenRouter + LiteLLM 3-Tier Routing Config
+# Token Saver Kit — OpenRouter + LiteLLM 3-Tier Routing Config (Dec 2026)
 #
 # Quick start:
 #   pip install 'litellm[proxy]'
@@ -6,121 +6,167 @@
 #   export LITELLM_MASTER_KEY="sk-local-REPLACE_WITH_ANY_SECRET"
 #   litellm --config configs/openrouter-litellm.yaml --host 127.0.0.1 --port 4000
 #
-# Point your coding agent's OpenAI-compatible base URL to:
-#   http://127.0.0.1:4000/v1
-# and select model aliases:
-#   - tier1-scout      (repo mapping, grep triage, logs, boilerplate tests, docs)
-#   - tier2-builder    (scoped feature implementation once plan is locked)
-#   - tier3-architect  (initial architecture OR 2-strike bug escalation ONLY)
+# Point any OpenAI-compatible client to http://127.0.0.1:4000/v1 with aliases:
+#   - tier1-scout      (repo mapping, grep triage, log compression, boilerplate)
+#   - tier2-builder    (scoped multi-file implementation once plan is locked)
+#   - tier3-architect  (initial architecture OR 2-strike escalation ONLY)
+#
+# IMPORTANT — Spend Caps (Honest Guardrail Note):
+#   Standalone LiteLLM proxy without a Postgres database does NOT enforce hard
+#   per-month USD caps via litellm_settings. To enforce a hard spend ceiling:
+#   1. Recommended (zero infra): Set a USD credit limit directly on your key at
+#      https://openrouter.ai/settings/keys
+#   2. Or run LiteLLM Proxy with Postgres (DATABASE_URL) + Virtual Keys with
+#      `max_budget` and `budget_duration`.
 
 model_list:
   # ---------------------------------------------------------------------------
-  # TIER 1 — Scout & Grunt (cheap, fast, high-volume exploration & grunt work)
+  # TIER 1 — Scout & Grunt ($0.10/$0.50 per 1M, $0.01/M cache read, 1.1M ctx)
   # ---------------------------------------------------------------------------
   - model_name: tier1-scout
     litellm_params:
-      model: openrouter/deepseek/deepseek-chat
+      model: openrouter/openai/gpt-6-luna
       api_key: os.environ/OPENROUTER_API_KEY
       api_base: https://openrouter.ai/api/v1
-      max_tokens: 2048
-      temperature: 0.1
+      max_tokens: 4096
       timeout: 45
       extra_headers:
-        HTTP-Referer: https://github.com/token-saver-kit
-        X-Title: Token Saver Kit (Tier 1 Scout)
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
+      extra_body:
+        provider:
+          order: ["OpenAI", "Azure"]
+          allow_fallbacks: true
 
-  # Optional: Swap Tier 1 to a free local GPU server (see configs/local-tier1-guide.md)
+  # Optional: Swap Tier 1 to a $0 local GPU server (see configs/local-tier1-guide.md)
   # - model_name: tier1-scout
   #   litellm_params:
-  #     model: openai/qwen2.5-coder:14b
+  #     model: openai/tier1-scout-local
   #     api_base: http://127.0.0.1:11434/v1
   #     api_key: ollama
-  #     max_tokens: 2048
-  #     temperature: 0.1
+  #     max_tokens: 4096
   #     timeout: 60
 
   - model_name: tier1-fallback
     litellm_params:
-      model: openrouter/qwen/qwen-2.5-coder-32b-instruct
+      model: openrouter/deepseek/deepseek-v4-flash-0731
       api_key: os.environ/OPENROUTER_API_KEY
       api_base: https://openrouter.ai/api/v1
-      max_tokens: 2048
-      temperature: 0.1
+      max_tokens: 4096
       timeout: 45
+      extra_headers:
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
+
+  - model_name: tier1-fallback
+    litellm_params:
+      model: openrouter/qwen/qwen3-coder
+      api_key: os.environ/OPENROUTER_API_KEY
+      api_base: https://openrouter.ai/api/v1
+      max_tokens: 4096
+      timeout: 45
+      extra_headers:
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
 
   # ---------------------------------------------------------------------------
-  # TIER 2 — Builder (fast mid-tier model for locked, scoped implementation)
+  # TIER 2 — Builder ($2/$10 per 1M, $0.20/M cache read, 1M ctx)
+  # Note: Do NOT set `temperature` on Claude 5 series (incompatible with
+  # adaptive thinking). Provider order is pinned to keep Prompt Cache warm.
   # ---------------------------------------------------------------------------
   - model_name: tier2-builder
     litellm_params:
-      model: openrouter/anthropic/claude-sonnet-4
+      model: openrouter/anthropic/claude-sonnet-5
       api_key: os.environ/OPENROUTER_API_KEY
       api_base: https://openrouter.ai/api/v1
-      max_tokens: 4096
-      temperature: 0.1
-      timeout: 90
+      reasoning_effort: "medium"
+      max_tokens: 8192
+      timeout: 120
       extra_headers:
-        HTTP-Referer: https://github.com/token-saver-kit
-        X-Title: Token Saver Kit (Tier 2 Builder)
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
+      extra_body:
+        provider:
+          order: ["Anthropic", "Amazon Bedrock"]
+          allow_fallbacks: true
 
   - model_name: tier2-fallback
     litellm_params:
-      model: openrouter/openai/gpt-4.1
+      model: openrouter/openai/gpt-6-sol
       api_key: os.environ/OPENROUTER_API_KEY
       api_base: https://openrouter.ai/api/v1
-      max_tokens: 4096
-      temperature: 0.1
-      timeout: 90
+      reasoning_effort: "medium"
+      max_tokens: 8192
+      timeout: 120
+      extra_headers:
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
+      extra_body:
+        provider:
+          order: ["OpenAI", "Azure"]
+          allow_fallbacks: true
 
   # ---------------------------------------------------------------------------
-  # TIER 3 — Escalation / Architect (frontier reasoning — strictly gated)
+  # TIER 3 — Escalation / Architect ($5/$25 per 1M, $0.50/M cache read, 1M ctx)
+  # Strictly gated: initial subsystem design OR 2-strike bug escalation ONLY.
   # ---------------------------------------------------------------------------
   - model_name: tier3-architect
     litellm_params:
-      model: openrouter/anthropic/claude-opus-4
+      model: openrouter/anthropic/claude-opus-5
       api_key: os.environ/OPENROUTER_API_KEY
       api_base: https://openrouter.ai/api/v1
-      max_tokens: 8192
-      temperature: 0.2
-      timeout: 180
+      reasoning_effort: "high"
+      max_tokens: 16384
+      timeout: 240
       extra_headers:
-        HTTP-Referer: https://github.com/token-saver-kit
-        X-Title: Token Saver Kit (Tier 3 Architect)
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
+      extra_body:
+        provider:
+          order: ["Anthropic", "Amazon Bedrock"]
+          allow_fallbacks: true
 
-  - model_name: tier3-fallback
+  # Heavy Escalation / Fallback ($8/$40 per 1M, $0.20/M cache read, 1M ctx)
+  - model_name: tier3-heavy
     litellm_params:
-      model: openrouter/openai/o3
+      model: openrouter/anthropic/claude-fable-5.2
       api_key: os.environ/OPENROUTER_API_KEY
       api_base: https://openrouter.ai/api/v1
-      max_tokens: 8192
-      timeout: 180
+      reasoning_effort: "high"
+      max_tokens: 16384
+      timeout: 240
+      extra_headers:
+        HTTP-Referer: https://x.com/0xdierich
+        X-Title: Token Saver Kit
+      extra_body:
+        provider:
+          order: ["Anthropic", "Google Vertex"]
+          allow_fallbacks: true
 
 # -----------------------------------------------------------------------------
-# Router Reliability & Automatic Fallbacks
+# Router Reliability & Automatic Failover
 # -----------------------------------------------------------------------------
 router_settings:
   routing_strategy: simple-shuffle
   num_retries: 2
   retry_after: 5
-  timeout: 90
+  timeout: 120
   allowed_fails: 2
   cooldown_time: 60
   fallbacks:
     - tier1-scout: ["tier1-fallback"]
     - tier2-builder: ["tier2-fallback"]
-    - tier3-architect: ["tier3-fallback"]
+    - tier3-architect: ["tier3-heavy"]
   context_window_fallbacks:
     - tier1-scout: ["tier2-builder"]
 
 # -----------------------------------------------------------------------------
-# Proxy & Spend Guardrails
+# Proxy Settings
 # -----------------------------------------------------------------------------
 litellm_settings:
   drop_params: true
   set_verbose: false
-  request_timeout: 180
-  max_budget: 25.0          # Hard USD cap across all tiers for the budget window
-  budget_duration: 30d      # Reset budget every 30 days (e.g., 1d, 7d, 30d)
+  request_timeout: 240
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

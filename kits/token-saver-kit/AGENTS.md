@@ -1,59 +1,32 @@
-# AGENTS.md — 3-Tier Model Routing & Execution Discipline
+# AGENTS.md — 3-Tier Routing & Cache-Aware Context Diet
 
-Drop this file into your repository root. Works across terminal harnesses (Claude Code, OpenCode, Codex, Hermes, Capy) and IDE agents (Cursor, Windsurf).
+## 1. Three-Tier Routing (Lowest Viable Tier First)
+- **Tier 1 — Scout** (`scout` / `tier1-scout` — e.g., `gpt-6-luna`, `deepseek-v4-flash`, `qwen3-coder`, Haiku, or local `qwen3.5:9b` / `gemma4:12b`): read-only repo mapping, `rg` search, log triage, boilerplate tests, docs, mechanical edits.
+- **Tier 2 — Builder** (`builder` / `tier2-builder` — e.g., `claude-sonnet-5`, `gpt-6-sol`): scoped multi-file features and bug fixes **only after** target files and verification commands are locked.
+- **Tier 3 — Architect** (`architect` / `tier3-architect` — e.g., `claude-opus-5`, `claude-fable-5.2`): initial subsystem architecture, high-risk schema/auth design, or **2-strike escalation ONLY**. Never edit files directly on Tier 3.
 
-## 1. Three-Tier Model Routing Policy
+## 2. 2-Strike Escalation Rule
+1. **Strike 1:** Fix fails verification → compress output with `run-lean.mjs`, diagnose root cause, try a **distinct** hypothesis.
+2. **Strike 2:** Second distinct attempt fails on the same bug → **STOP**. Do not attempt Strike 3 on Tier 1/2.
+3. **Escalate cleanly:** Pass a ≤ 25-line Escalation Packet (goal, repro command, compressed error, Strikes 1–2, exact `file:line` spans) to Tier 3 / `architect`.
+4. **De-escalate immediately:** Return to Tier 2 once the patch/plan is locked, and Tier 1 for tests, lint, and docs.
 
-Always run at the lowest tier capable of completing the current step. Never burn frontier tokens on search, boilerplate, or unpruned logs.
+## 3. Hard Context Diet (Enforced by Hooks & CLI)
+- **No blind reads >200 lines:** Run `rg --files` / `rg -n` first, then read explicit line ranges (`offset` + `limit`). Enforced by `.claude/hooks/context-guard.mjs`.
+- **Never touch noise:** Skip lockfiles, `node_modules/`, `dist/`, `build/`, `.next/`, `*.map`, and `*.min.*`.
+- **Compress all verbose commands:** Wrap noisy test/build/lint runs with `node .token-saver/scripts/run-lean.mjs -- <cmd>` so only failure signals enter context (full log stays in `/tmp`).
+- **No duplicate re-reads:** Reuse prior summaries instead of re-reading unchanged ranges.
+- **Audit spend:** Run `node .token-saver/scripts/token-audit.mjs` periodically to track cache hit rate and top context bloats.
 
-| Tier | Alias | Models (Examples) | Permitted Work |
-| --- | --- | --- | --- |
-| **Tier 1 — Scout & Grunt** | `tier1-scout` | DeepSeek V3/Chat, Qwen 2.5 Coder, local Gemma/Qwen via Ollama | Repo tree mapping, `rg`/`grep`/symbol search, error & CI log summarization, boilerplate unit tests, docs/comments, mechanical renames, routine single-file refactors |
-| **Tier 2 — Builder** | `tier2-builder` | Fast mid-tier coding models (e.g., Claude Sonnet, GPT-4.1) | Scoped feature implementation, multi-file edits, API/UI wiring, and targeted bug fixes **once the plan and target file/line ranges are locked** |
-| **Tier 3 — Escalation** | `tier3-architect` | Frontier reasoning models (e.g., Claude Opus, o3) | **Initial architecture design ONLY**, or automatic escalation strictly after Tier 1/2 fails on the exact same bug twice in a row (**2-strike rule**) |
+## 4. Cache-Aware Session Resets (`state.md`)
+- **Do NOT wipe context mid-task while prompt cache is hot** (cached reads are ~90% cheaper than cold rebuilds).
+- Flush to a **<40-line `state.md`** (goal, completed files, blocker, exact next `file:line` + check) and start fresh **ONLY**:
+  1. At task boundaries (switching to an unrelated feature/bug),
+  2. Immediately before Tier 3 escalation,
+  3. After a dead-end debugging loop polluting history, or
+  4. When active context crosses ~60k–80k tokens.
+- Keep `state.md` untracked (`.git/info/exclude`).
 
-See `routing-rules.md` for exact token/turn thresholds, escalation packets, and anti-patterns.
-
----
-
-## 2. The 2-Strike Escalation Rule
-
-Do not loop on a failing bug in Tier 1 or Tier 2, and do not escalate prematurely on Strike 1.
-
-1. **Strike 1 (first failed verification):** Compress the failing output to ≤ 60 lines, identify the root cause, and try a **distinct** hypothesis. Never re-run the same patch hoping for a different result.
-2. **Strike 2 (second failure on the same bug):** **STOP immediately.** Do not attempt a third fix on Tier 1/2.
-3. **Escalate to Tier 3 with a compact packet (≤ 25 lines):**
-   - Goal and exact repro command
-   - Compressed error signal (top failing test/assertion + app stack frames only)
-   - Hypothesis 1 (what failed and why) and Hypothesis 2 (what failed and why)
-   - Exact `file:line` ranges to inspect
-4. **De-escalate immediately after resolution:** Once Tier 3 locks the architecture or root-cause fix, drop back to Tier 2 for implementation and Tier 1 for tests, formatting, and docs.
-
----
-
-## 3. Strict Execution Discipline
-
-### Lock Scope Before Editing
-- Never explore an unfamiliar repo on Tier 2 or Tier 3. Map the tree and locate target `file:line` spans on Tier 1 first.
-- Before modifying code, state: (1) active tier, (2) exact files to touch, and (3) verification command.
-- Keep diffs surgical. Do not refactor, reformat, or rewrite unrelated code outside the task scope.
-
-### Enforce Context Diet
-Follow `context-diet.skill.md` on every turn:
-- **No blind full-file reads (>150 lines):** Always run `rg --files` / `tree` / `rg -n` first, then read only the relevant line range (`offset` + `limit`).
-- **Compress all terminal & test logs:** Strip passing test output, spinners, ANSI noise, and duplicate stack frames before keeping output in context.
-- **Skip generated bloat:** Never search or read lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`), `dist/`, `build/`, or minified bundles.
-- **No redundant re-reads:** Do not re-read an unchanged file already summarized in the current session.
-
-### Session Handoff (`state.md`)
-- When a session reaches ~20 turns, exceeds ~60% of the active context budget, or finishes a milestone, write/update a concise `state.md` (**strictly <40 lines**): goal, completed files, current blocker, and exact next step.
-- Start the next session clean by reading only `state.md` and the next target `file:line` range.
-- Keep `state.md` out of git commits (add it to `.git/info/exclude` or `.gitignore`).
-
----
-
-## 4. Verification Before Finishing
-
-- Run the smallest typecheck, lint, or test command covering the touched files after every final edit.
-- Report exact command outcomes; never claim a check passed without running it.
-- Never weaken, skip, or delete an existing test to make a check pass.
+## 5. Verification & References
+- Run the smallest relevant test/typecheck via `run-lean.mjs` after every final edit. Never weaken tests.
+- Load `.token-saver/routing-rules.md` on demand only (never auto-load on every turn).

@@ -1,75 +1,73 @@
-# Token Saver Kit — 2-Minute Quick Start
+# Token Saver Kit
 
-Drop-in 3-tier model routing rules, context-diet skill, and OpenRouter/LiteLLM + local GPU configs to cut AI coding token burn by ~70%.
+Executable 3-tier model routing, deterministic context guardrails, log compression, and token/cache auditing for Claude Code, Cursor, and terminal coding harnesses (OpenCode, Codex, Hermes, Capy, Windsurf). Zero external npm dependencies — pure Node.js ESM.
 
-## What's Inside
+## Contents
 
-- `AGENTS.md` — Drop-in root rules file (3-tier policy, 2-strike escalation rule, execution discipline).
-- `routing-rules.md` — Full routing matrix, exact token/turn budgets, escalation packet format, and Tier 3 anti-patterns.
-- `context-diet.skill.md` — Agent skill banning blind >150-line file reads, compressing terminal/test logs, and enforcing <40-line `state.md` handoffs.
-- `configs/openrouter-litellm.yaml` — Copy-paste LiteLLM proxy routing `tier1-scout`, `tier2-builder`, and `tier3-architect` via OpenRouter.
-- `configs/local-tier1-guide.md` — Plug Ollama, LM Studio, llama.cpp, or vLLM in as a free local `tier1-scout`.
+| Path | Purpose |
+| --- | --- |
+| `AGENTS.md` | ≤ 55-line drop-in root rules (3-tier policy, 2-strike rule, cache-aware resets) |
+| `routing-rules.md` | On-demand deep reference with Dec 2026 cost math, budgets & anti-patterns |
+| `context-diet.skill.md` | Cache-aware context conservation skill |
+| `hooks/context-guard.mjs` | Claude Code `PreToolUse` hook hard-blocking lockfiles, build dirs & blind >200-line reads |
+| `agents/{scout,builder,architect}.md` | Isolated Claude Code subagents (Haiku → Sonnet → Opus) |
+| `scripts/run-lean.mjs` | CLI log compressor preserving full logs in `/tmp` and exact child exit codes |
+| `scripts/token-audit.mjs` | Claude Code JSONL token, cache hit-rate & Dec 2026 USD cost auditor |
+| `scripts/test-kit.mjs` | 7-check deterministic self-test suite (<3s, zero deps) |
+| `install.mjs` | Safe cross-platform installer (`--dry-run`, `--target claude|cursor|generic|all`) |
+| `configs/openrouter-litellm.yaml` | Dec 2026 OpenRouter + LiteLLM 3-tier proxy with provider cache-pinning |
+| `configs/local-tier1-guide.md` | $0 local GPU setup for `tier1-scout` (`qwen3.5:9b`, `gemma4:12b`, `qwen3-coder:30b`) |
 
 ---
 
-## Install in Under 2 Minutes
+## Install in 60 Seconds
 
-### 1. Claude Code
+Requires **Node.js 18+**. No `npm install` or `jq` needed.
+
 ```bash
-# Copy root rules + routing reference into your repo
-cp AGENTS.md routing-rules.md /path/to/your-repo/
+# 1. Preview every file the installer will touch (writes nothing)
+node install.mjs --dry-run --target all --dir /path/to/your-repo
 
-# Link AGENTS.md from CLAUDE.md (or import it with @AGENTS.md)
-echo "@AGENTS.md" >> /path/to/your-repo/CLAUDE.md
+# 2. Install into your repo (target: claude | cursor | generic | all)
+node install.mjs --target all --dir /path/to/your-repo
 
-# Install the context-diet skill
-mkdir -p /path/to/your-repo/.claude/skills/context-diet
-cp context-diet.skill.md /path/to/your-repo/.claude/skills/context-diet/SKILL.md
+# 3. Verify every hook, script, and installer check passes locally
+node scripts/test-kit.mjs
 ```
 
-### 2. Cursor (`.cursor/rules`)
+### What `install.mjs` Configures
+- **Claude Code (`--target claude`):** Installs `.claude/hooks/context-guard.mjs`, safely merges the `PreToolUse` `Read|Bash` hook into `.claude/settings.json` (idempotent, preserves existing hooks), installs `.claude/agents/{scout,builder,architect}.md` and `.claude/skills/context-diet/SKILL.md`, and appends `@AGENTS.md` to `CLAUDE.md`.
+- **Cursor (`--target cursor`):** Generates a lean (<120 words) `.cursor/rules/token-saver.mdc` (`alwaysApply: true`) and an on-demand `.cursor/rules/context-diet.mdc` (`alwaysApply: false`, Apply Intelligently).
+- **Generic harnesses (`--target generic`):** Installs `.agents/skills/context-diet/SKILL.md`, root `AGENTS.md` (never overwrites an existing one), and `.token-saver/` utilities.
+- **Git hygiene:** Appends `state.md` to `.git/info/exclude` automatically.
+
+---
+
+## Daily CLI Usage
+
 ```bash
-mkdir -p /path/to/your-repo/.cursor/rules
+# Compress verbose test/build output (keeps full unfiltered log in os.tmpdir())
+node .token-saver/scripts/run-lean.mjs -- npm test
+node .token-saver/scripts/run-lean.mjs --max-lines 40 -- npx tsc --noEmit
 
-# Wrap AGENTS.md as an always-applied Cursor rule
-{
-  printf -- "---\ndescription: 3-tier model routing and strict execution discipline\nalwaysApply: true\n---\n\n"
-  cat AGENTS.md
-} > /path/to/your-repo/.cursor/rules/token-saver.mdc
-
-# Add context-diet as an always-applied rule
-cp context-diet.skill.md /path/to/your-repo/.cursor/rules/context-diet.mdc
-cp routing-rules.md /path/to/your-repo/routing-rules.md
+# Audit cache hit rate, estimated USD spend & top 5 context bloats
+node .token-saver/scripts/token-audit.mjs --claude-recent 5
+node .token-saver/scripts/token-audit.mjs path/to/session.jsonl --json
 ```
 
-*(For **Windsurf**, append `AGENTS.md` to `.windsurfrules` or save it under `.windsurf/rules/token-saver.md`.)*
+### Hook Escape Hatches
+- Raise line cap: `TOKEN_SAVER_MAX_READ_LINES=350`
+- Temporarily bypass guard: `TOKEN_SAVER_GUARD_OFF=1`
 
-### 3. Terminal Agents (OpenCode, Codex, Hermes, Capy)
-```bash
-# Most terminal harnesses auto-load root AGENTS.md + .agents/skills/
-cp AGENTS.md routing-rules.md /path/to/your-repo/
-mkdir -p /path/to/your-repo/.agents/skills/context-diet
-cp context-diet.skill.md /path/to/your-repo/.agents/skills/context-diet/SKILL.md
-```
+---
 
-### 4. Optional: Start the 3-Tier LiteLLM Proxy (60 Seconds)
+## Optional: 3-Tier OpenRouter / Local GPU Proxy
+
 ```bash
 pip install 'litellm[proxy]'
 export OPENROUTER_API_KEY="sk-or-v1-your-key"
-export LITELLM_MASTER_KEY="sk-local-proxy-secret"
+export LITELLM_MASTER_KEY="sk-local-secret"
 litellm --config configs/openrouter-litellm.yaml --host 127.0.0.1 --port 4000
 ```
-Point your harness's OpenAI-compatible base URL to `http://127.0.0.1:4000/v1` and use `tier1-scout`, `tier2-builder`, or `tier3-architect`. To run `tier1-scout` free on your own GPU (12GB+ VRAM), follow `configs/local-tier1-guide.md`.
 
----
-
-## Verify It Works (30-Second Test Prompt)
-
-Paste this into your agent after installing:
-
-> Apply our 3-tier routing and context-diet rules to this repo: classify these 3 tasks into Tier 1/2/3 with target models and token budgets—(1) rename a CSS class, (2) add pagination to an API endpoint, (3) debug a race condition in auth refresh—then list which files you will read vs. skip to keep context under 8k tokens.
-
-Keep `state.md` untracked by running:
-```bash
-echo "state.md" >> .git/info/exclude
-```
+Set a hard USD spend limit on your key at `openrouter.ai/settings/keys`, and see `configs/local-tier1-guide.md` to run `tier1-scout` free on an 8–24 GB local GPU.

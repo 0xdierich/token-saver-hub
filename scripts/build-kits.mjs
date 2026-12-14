@@ -21,7 +21,13 @@ async function collectFiles(dir, baseDir = dir) {
       files.push(...(await collectFiles(fullPath, baseDir)));
     } else if (entry.isFile()) {
       const relPath = path.relative(baseDir, fullPath).split(path.sep).join("/");
-      files.push({ fullPath, relPath });
+      const fileStat = await stat(fullPath);
+      const isExecutable = (fileStat.mode & 0o111) !== 0 || relPath.endsWith(".mjs");
+      files.push({
+        fullPath,
+        relPath,
+        unixPermissions: isExecutable ? 0o100755 : 0o100644
+      });
     }
   }
 
@@ -52,11 +58,14 @@ async function buildKits() {
     const zip = new JSZip();
     for (const file of files) {
       const content = await readFile(file.fullPath);
-      zip.file(`${slug}/${file.relPath}`, content);
+      zip.file(`${slug}/${file.relPath}`, content, {
+        unixPermissions: file.unixPermissions
+      });
     }
 
     const zipBuffer = await zip.generateAsync({
       type: "nodebuffer",
+      platform: "UNIX",
       compression: "DEFLATE",
       compressionOptions: { level: 9 }
     });
