@@ -1,6 +1,6 @@
 ---
 name: context-diet
-description: Cache-aware token conservation skill (deterministically enforced by context-guard.mjs in Claude Code, and by strict agent discipline in Cursor and other harnesses). Bans blind full-file reads over 200 lines, compresses verbose test/build logs via run-lean.mjs, preserves warm prompt caches mid-task, and writes <40-line state.md handoffs at task boundaries.
+description: Cache-aware token conservation skill (deterministically enforced by context-guard.mjs in Claude Code, and by strict agent discipline in Cursor and other coding agents). Bans blind full-file reads over 200 lines, compresses verbose test/build logs via run-lean.mjs, preserves warm prompt caches mid-task, and writes <40-line state.md handoffs at task boundaries.
 ---
 
 # Context Diet Skill
@@ -9,7 +9,7 @@ Prevent quadratic token compounding across agent turns without thrashing warm pr
 
 ## 1. Targeted Reads Only (No Blind Reads >200 Lines)
 
-In **Claude Code**, `hooks/context-guard.mjs` deterministically blocks lockfiles, build directories, minified blobs, >64KB blind reads, and blind reads on files >200 lines. In **Cursor and other harnesses** without a `PreToolUse` hook, follow this exact 3-step read protocol by discipline on every turn:
+In **Claude Code**, `hooks/context-guard.mjs` deterministically blocks lockfiles, build directories, minified blobs, >64KB blind reads, and blind reads on files >200 lines. In **Cursor and other coding agents** without a `PreToolUse` hook, follow this exact 3-step read protocol by discipline on every turn:
 
 1. **Locate files:** `rg --files` (respects `.gitignore`; never run bare `find .` or `ls -R`).
 2. **Locate exact line numbers:** `rg -n "export |function |class |targetSymbol" src/`.

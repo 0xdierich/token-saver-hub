@@ -1,6 +1,11 @@
 export interface PackFileItem {
   name: string;
   description: string;
+  meta?: string;
+  previewKind?: "code" | "pdf-spec";
+  previewPath?: string;
+  previewStartLine?: number;
+  previewLines?: string[];
 }
 
 export interface Pack {
@@ -10,9 +15,13 @@ export interface Pack {
   subtitle: string;
   postId: string;
   xHandle: string;
+  zipFileCount?: number;
+  zipSizeLabel?: string;
+  testCount?: number;
   fileList: PackFileItem[];
   downloadZipUrl: string;
   downloadMdUrl: string;
+  downloadPdfUrl: string;
   setupSteps: string[];
   testPrompt: string;
 }

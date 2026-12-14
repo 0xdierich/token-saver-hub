@@ -6,7 +6,7 @@
   }
 
   body {
-    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-family: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: #09090b;
     color: #f4f4f5;
   }
@@ -14,6 +14,35 @@
   code,
   pre,
   kbd {
-    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+    font-family: "JetBrains Mono", "Fira Code", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 1px solid #e4e4e7;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes unlockProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-unlock-progress {
+  transform-origin: left center;
+  animation: unlockProgress 2500ms linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-unlock-progress {
+    animation: none;
+    transform: scaleX(1);
   }
 }
