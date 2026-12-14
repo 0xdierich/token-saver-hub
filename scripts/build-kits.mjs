@@ -1,0 +1,99 @@
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import JSZip from "jszip";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const kitsDir = path.join(rootDir, "kits");
+const downloadsDir = path.join(rootDir, "public", "downloads");
+
+const IGNORED_FILES = new Set([".DS_Store", "Thumbs.db"]);
+
+async function collectFiles(dir, baseDir = dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+
+  for (const entry of entries) {
+    if (IGNORED_FILES.has(entry.name)) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await collectFiles(fullPath, baseDir)));
+    } else if (entry.isFile()) {
+      const relPath = path.relative(baseDir, fullPath).split(path.sep).join("/");
+      const fileStat = await stat(fullPath);
+      const isExecutable = (fileStat.mode & 0o111) !== 0 || relPath.endsWith(".mjs");
+      files.push({
+        fullPath,
+        relPath,
+        unixPermissions: isExecutable ? 0o100755 : 0o100644
+      });
+    }
+  }
+
+  return files.sort((a, b) => a.relPath.localeCompare(b.relPath));
+}
+
+async function buildKits() {
+  await mkdir(downloadsDir, { recursive: true });
+
+  const entries = await readdir(kitsDir, { withFileTypes: true });
+  const kitSlugs = entries
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  if (kitSlugs.length === 0) {
+    throw new Error(`No kit directories found under ${kitsDir}`);
+  }
+
+  for (const slug of kitSlugs) {
+    const kitPath = path.join(kitsDir, slug);
+    const files = await collectFiles(kitPath);
+
+    if (files.length === 0) {
+      throw new Error(`Kit directory "${slug}" contains no files`);
+    }
+
+    const zip = new JSZip();
+    for (const file of files) {
+      const content = await readFile(file.fullPath);
+      zip.file(`${slug}/${file.relPath}`, content, {
+        unixPermissions: file.unixPermissions
+      });
+    }
+
+    const zipBuffer = await zip.generateAsync({
+      type: "nodebuffer",
+      platform: "UNIX",
+      compression: "DEFLATE",
+      compressionOptions: { level: 9 }
+    });
+
+    const zipOutPath = path.join(downloadsDir, `${slug}.zip`);
+    await writeFile(zipOutPath, zipBuffer);
+
+    const skillSrcPath = path.join(kitPath, "context-diet.skill.md");
+    let copiedSkill = false;
+    try {
+      const skillStat = await stat(skillSrcPath);
+      if (skillStat.isFile()) {
+        const skillOutPath = path.join(downloadsDir, "context-diet.skill.md");
+        await copyFile(skillSrcPath, skillOutPath);
+        copiedSkill = true;
+      }
+    } catch {
+      // Kit does not include context-diet.skill.md
+    }
+
+    const skillNote = copiedSkill ? " + copied context-diet.skill.md" : "";
+    console.log(
+      `[build:kits] ${slug}.zip (${files.length} files, ${zipBuffer.length} bytes)${skillNote}`
+    );
+  }
+}
+
+buildKits().catch((error) => {
+  console.error("[build:kits] Failed:", error);
+  process.exitCode = 1;
+});

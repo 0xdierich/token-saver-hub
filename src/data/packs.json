@@ -3,34 +3,38 @@
     "id": "token-saver-kit",
     "slug": "token-saver-kit",
     "title": "Token Saver Kit",
-    "subtitle": "3-tier model routing + context diet skill to cut AI token burn by ~70%.",
+    "subtitle": "Executable 3-tier model routing, PreToolUse context guardrails, and CLI log/token tools to cut AI burn by ~70%.",
     "postId": "1234567890123456789",
     "xHandle": "0xdierich",
     "fileList": [
       {
-        "name": "AGENTS.md / routing-rules.md",
-        "description": "3-tier routing policy mapping cheap, mid, and frontier models by task complexity."
+        "name": "hooks/context-guard.mjs + agents/{scout,builder,architect}.md",
+        "description": "Zero-dep PreToolUse hook blocking lockfiles & blind >200-line reads, plus isolated Haiku/Sonnet/Opus subagents."
       },
       {
-        "name": "context-diet.skill.md",
-        "description": "Drop-in skill that trims stale diffs, logs, and file reads before prompt bloat compounds."
+        "name": "scripts/{run-lean,token-audit,test-kit}.mjs + install.mjs",
+        "description": "Cross-platform installer, CLI log compressor, Claude Code cache-hit/USD auditor, and 7-check self-test suite."
+      },
+      {
+        "name": "AGENTS.md / routing-rules.md / context-diet.skill.md",
+        "description": "<=55-line root rules, on-demand Dec 2026 cost math, 2-strike escalation rule, and cache-aware diet skill."
       },
       {
         "name": "configs/",
-        "description": "Ready-to-use OpenRouter & LiteLLM routing configs plus a local model fallback guide."
+        "description": "Dec 2026 OpenRouter + LiteLLM cache-pinned routing config plus an OOM-safe local GPU Tier 1 guide."
       },
       {
         "name": "routing-cheatsheet.pdf",
-        "description": "One-page reference for tier thresholds, escalation triggers, and per-task token budgets."
+        "description": "Two-page decision matrix + 5 copy-paste slash commands for switching tiers manually."
       }
     ],
     "downloadZipUrl": "/downloads/token-saver-kit.zip",
     "downloadMdUrl": "/downloads/context-diet.skill.md",
     "setupSteps": [
-      "Drop AGENTS.md (or routing-rules.md) into your repo root so your coding agent loads the 3-tier policy.",
-      "Install context-diet.skill.md into your agent's skills directory (e.g. .claude/skills/ or .agents/skills/).",
-      "Copy the OpenRouter or LiteLLM config from configs/, add your API key, and run the test prompt below."
+      "Preview every file before touching your repo: node install.mjs --dry-run --target all --dir /path/to/repo",
+      "Install hooks, subagents, Cursor .mdc rules, and CLI tools: node install.mjs --target all --dir /path/to/repo",
+      "Run the 7-check deterministic self-test suite: node scripts/test-kit.mjs"
     ],
-    "testPrompt": "Apply our 3-tier routing and context-diet rules to this repo: classify these 3 tasks into Tier 1/2/3 with target models and token budgets—(1) rename a CSS class, (2) add pagination to an API endpoint, (3) debug a race condition in auth refresh—then list which files you will read vs. skip to keep context under 8k tokens."
+    "testPrompt": "Using our installed AGENTS.md and context-diet rules: (1) classify renaming a CSS class, adding API pagination, and debugging an auth refresh race into Tier 1/2/3 with Dec 2026 models, (2) show the exact run-lean.mjs command to verify tests without raw log dumps, and (3) state which files you will Grep vs. Read with offset/limit."
   }
 ]
