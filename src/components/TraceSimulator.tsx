@@ -37,7 +37,7 @@ const SCENARIOS: Record<TraceMode, TraceScenario> = {
     cacheHitLabel: "50% cache hit",
     barWidthPct: 100,
     summaryNote: "All 25 turns billed on claude-opus-5.5 ($4/$20) · unpinned provider cache thrash",
-    footnote: "Runs at $6.70 / task if executed naively on gpt-6.3-astra or claude-fable-5.2 ($8/$40)",
+    footnote: "Runs at $6.70 / task on naive gpt-6.3-astra or claude-fable-5.2 ($8/$40)",
     events: [
       {
         turn: "T01",
@@ -104,7 +104,7 @@ const SCENARIOS: Record<TraceMode, TraceScenario> = {
     cacheHitLabel: "85% cache hit",
     barWidthPct: 19.1,
     summaryNote: "10 T1 scout · 13 T2 builder (pinned) · 2 T3 architect · saves $2.71 / task",
-    footnote: "vs $6.70 (-90%) on naive GPT-6.3 Astra",
+    footnote: "-90% vs $6.70 Astra",
     events: [
       {
         turn: "T01",
@@ -166,12 +166,7 @@ const SCENARIOS: Record<TraceMode, TraceScenario> = {
 
 function ReplayIcon() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className="h-3 w-3"
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3 w-3">
       <path
         d="M3.25 7.75a4.75 4.75 0 1 1 1.25 3.22M3.25 4.25v3.5h3.5"
         stroke="currentColor"
@@ -186,15 +181,15 @@ function ReplayIcon() {
 function getTagClass(tone: TraceEvent["tone"]): string {
   switch (tone) {
     case "signal":
-      return "border-orange-500/45 bg-orange-500/15 text-orange-300";
+      return "border-orange-500/40 bg-orange-500/15 text-orange-300";
     case "danger":
-      return "border-red-500/40 bg-red-500/12 text-red-300";
+      return "border-red-500/35 bg-red-500/12 text-red-300";
     case "warn":
       return "border-amber-500/35 bg-amber-500/10 text-amber-300";
     case "teal":
       return "border-emerald-500/35 bg-emerald-500/10 text-emerald-300";
     default:
-      return "border-zinc-700 bg-zinc-900 text-zinc-300";
+      return "border-white/10 bg-white/[0.04] text-zinc-300";
   }
 }
 
@@ -254,87 +249,79 @@ export function TraceSimulator() {
   const isComplete = visibleCount >= scenario.events.length;
 
   return (
-    <section
-      aria-label="Simulated 25-turn routing trace"
-      className="overflow-hidden rounded-lg border border-[#1F1F23] bg-[#0D0D10]"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F1F23] bg-[#111114] px-3.5 py-2">
-        <div className="flex items-center gap-2 font-mono text-[10px] tracking-wider text-zinc-400 uppercase">
-          <span className="text-zinc-500">01 //</span>
-          <span>SIMULATED 25-TURN TRACE · DEC 2026 RATES</span>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Routing mode comparison"
+          className="grid flex-1 grid-cols-2 gap-1.5 rounded-xl border border-white/[0.07] bg-[#0A0A0C] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "naive"}
+            onClick={() => handleSelectMode("naive")}
+            className={
+              "flex cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition " +
+              (mode === "naive"
+                ? "bg-white/[0.08] font-medium text-white"
+                : "text-zinc-500 hover:text-zinc-300")
+            }
+          >
+            <span className="truncate">Naive</span>
+            <span
+              className={
+                "shrink-0 font-mono text-[11px] tabular-nums " +
+                (mode === "naive" ? "text-red-300" : "text-zinc-500")
+              }
+            >
+              $3.35
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "guarded"}
+            onClick={() => handleSelectMode("guarded")}
+            className={
+              "flex cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition " +
+              (mode === "guarded"
+                ? "bg-white/[0.08] font-medium text-white"
+                : "text-zinc-500 hover:text-zinc-300")
+            }
+          >
+            <span className="truncate">3-Tier + Guard</span>
+            <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums">
+              <span className={mode === "guarded" ? "text-emerald-300" : "text-zinc-500"}>
+                $0.64
+              </span>
+              <span className="rounded bg-emerald-500/15 px-1 py-0.5 text-[10px] font-semibold text-emerald-300">
+                -81%
+              </span>
+            </span>
+          </button>
         </div>
 
         <button
           type="button"
           onClick={() => triggerReplay(mode)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-800 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-2 text-xs text-zinc-300 transition hover:border-white/15 hover:text-white"
         >
           <ReplayIcon />
-          <span>Replay trace</span>
+          <span>Replay</span>
         </button>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Routing mode comparison"
-        className="grid grid-cols-2 gap-1.5 border-b border-[#1F1F23] bg-[#0A0A0D] p-1.5"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "naive"}
-          onClick={() => handleSelectMode("naive")}
-          className={
-            "flex cursor-pointer flex-col items-start gap-1 rounded border px-2.5 py-2 font-mono text-[11px] transition sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:text-xs " +
-            (mode === "naive"
-              ? "border-red-500/40 bg-zinc-900 text-zinc-100"
-              : "border-transparent bg-transparent text-zinc-500 hover:border-zinc-800 hover:text-zinc-300")
-          }
-        >
-          <span className="text-left leading-tight">Naive Frontier Loop</span>
-          <span
-            className={
-              "shrink-0 tabular-nums " +
-              (mode === "naive" ? "text-red-300" : "text-zinc-500")
-            }
-          >
-            $3.35
-          </span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "guarded"}
-          onClick={() => handleSelectMode("guarded")}
-          className={
-            "flex cursor-pointer flex-col items-start gap-1 rounded border px-2.5 py-2 font-mono text-[11px] transition sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:text-xs " +
-            (mode === "guarded"
-              ? "border-emerald-500/40 bg-zinc-900 text-zinc-100"
-              : "border-transparent bg-transparent text-zinc-500 hover:border-zinc-800 hover:text-zinc-300")
-          }
-        >
-          <span className="text-left leading-tight">3-Tier + Context Guard</span>
-          <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
-            <span className={mode === "guarded" ? "text-emerald-300" : "text-zinc-500"}>
-              $0.64
-            </span>
-            <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-              -81%
-            </span>
-          </span>
-        </button>
-      </div>
-
-      <div className="bg-[#070709] px-3 py-2.5 sm:px-4">
-        <ol className="divide-y divide-[#18181B]">
+      <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#09090B]">
+        <ol className="divide-y divide-white/[0.05] px-3 py-1">
           {scenario.events.map((ev, index) => {
             const shown = index < visibleCount;
             return (
               <li
                 key={mode + "-" + ev.turn}
                 className={
-                  "grid grid-cols-[2.25rem_1fr_auto] items-baseline gap-x-2.5 gap-y-1 py-2 font-mono text-[11px] transition-opacity duration-150 sm:grid-cols-[2.25rem_6.75rem_1fr_4.5rem] sm:items-center sm:text-xs " +
+                  "grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-2 gap-y-1 py-2 font-mono text-[11px] transition-opacity duration-150 sm:grid-cols-[2rem_6.5rem_1fr_4.25rem] sm:items-center " +
                   (shown ? "opacity-100" : "opacity-15")
                 }
               >
@@ -380,65 +367,61 @@ export function TraceSimulator() {
             );
           })}
         </ol>
-      </div>
 
-      <div className="space-y-2.5 border-t border-[#1F1F23] bg-[#101013] px-3.5 py-3 sm:px-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] tracking-wider text-zinc-500 uppercase">
-              SESSION TOTAL
-            </span>
-            <span
-              className={
-                "text-sm font-semibold tabular-nums " +
-                (mode === "guarded" ? "text-emerald-300" : "text-red-300")
-              }
-            >
-              ${runningUsd.toFixed(2)}
-            </span>
-            {mode === "guarded" ? (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 tabular-nums">
-                -81% vs $3.35
+        <div className="space-y-2 border-t border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] tracking-wider text-zinc-500 uppercase">
+                Total
               </span>
-            ) : (
-              <span className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400">
-                BASELINE
+              <span
+                className={
+                  "text-sm font-semibold tabular-nums " +
+                  (mode === "guarded" ? "text-emerald-300" : "text-red-300")
+                }
+              >
+                ${runningUsd.toFixed(2)}
               </span>
-            )}
+              {mode === "guarded" ? (
+                <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 tabular-nums">
+                  -81% vs $3.35
+                </span>
+              ) : (
+                <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                  Baseline
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 text-[11px] text-zinc-400 tabular-nums">
+              <span>{scenario.tokensLabel}</span>
+              <span className="text-zinc-700">·</span>
+              <span className={mode === "guarded" ? "text-emerald-400" : "text-amber-300"}>
+                {scenario.cacheHitLabel}
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 tabular-nums">
-            <span>{scenario.tokensLabel}</span>
-            <span className="text-zinc-700">|</span>
-            <span
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
+            <div
               className={
-                mode === "guarded" ? "text-emerald-400" : "text-amber-300"
+                "h-full transition-all duration-300 " +
+                (mode === "guarded" ? "bg-emerald-400" : "bg-red-400/80")
               }
-            >
-              {scenario.cacheHitLabel}
-            </span>
+              style={{
+                width: isComplete
+                  ? `${scenario.barWidthPct}%`
+                  : `${Math.max(4, (runningUsd / NAIVE_BASELINE_USD) * 100)}%`
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[10px]">
+            <p className="text-zinc-500">{scenario.summaryNote}</p>
+            <p className="text-zinc-600 tabular-nums">{scenario.footnote}</p>
           </div>
         </div>
-
-        <div className="h-1.5 w-full overflow-hidden rounded-sm bg-zinc-900">
-          <div
-            className={
-              "h-full transition-all duration-300 " +
-              (mode === "guarded" ? "bg-emerald-400" : "bg-red-400/80")
-            }
-            style={{
-              width: isComplete
-                ? `${scenario.barWidthPct}%`
-                : `${Math.max(4, (runningUsd / NAIVE_BASELINE_USD) * 100)}%`
-            }}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[10px]">
-          <p className="text-zinc-500">{scenario.summaryNote}</p>
-          <p className="text-zinc-600 tabular-nums">{scenario.footnote}</p>
-        </div>
       </div>
-    </section>
+    </div>
   );
 }
