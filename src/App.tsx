@@ -73,10 +73,8 @@ export function App() {
           >
             Built by @0xdierich
           </a>
-          <div className="flex items-center gap-4">
-            <span className="hidden text-zinc-600 sm:inline">
-              static · zero backend · zero trackers
-            </span>
+          <div className="flex items-center gap-3 tabular-nums">
+            <span className="text-zinc-500">REV 2026.12</span>
             {isDebug && (
               <button
                 type="button"

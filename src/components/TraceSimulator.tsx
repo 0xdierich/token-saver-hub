@@ -22,84 +22,89 @@ interface TraceScenario {
   cacheHitLabel: string;
   barWidthPct: number;
   summaryNote: string;
+  footnote: string;
 }
+
+const NAIVE_BASELINE_USD = 3.35;
 
 const SCENARIOS: Record<TraceMode, TraceScenario> = {
   naive: {
     label: "Naive Frontier Loop",
-    shortCost: "$4.33",
-    totalUsd: 4.33,
-    totalLabel: "$4.33",
+    shortCost: "$3.35",
+    totalUsd: 3.35,
+    totalLabel: "$3.35",
     tokensLabel: "1.12M in · 50k out",
-    cacheHitLabel: "48% cache hit",
+    cacheHitLabel: "50% cache hit",
     barWidthPct: 100,
-    summaryNote: "All 25 turns billed on claude-opus-5 · unpinned provider cache thrash",
+    summaryNote: "All 25 turns billed on claude-opus-5.5 ($4/$20) · unpinned provider cache thrash",
+    footnote: "Runs at $6.70 / task if executed naively on gpt-6.3-astra or claude-fable-5.2 ($8/$40)",
     events: [
       {
         turn: "T01",
         tag: "RAW READ",
         tone: "danger",
-        actor: "claude-opus-5",
+        actor: "claude-opus-5.5",
         detail: "Read(package-lock.json) — 14,820 lines dumped into prompt",
-        costUsd: 0.58,
-        costLabel: "+$0.580"
+        costUsd: 0.45,
+        costLabel: "+$0.450"
       },
       {
         turn: "T04",
         tag: "BLIND 480L",
         tone: "warn",
-        actor: "claude-opus-5",
+        actor: "claude-opus-5.5",
         detail: "Read(src/auth/session.ts) — 480-line full file without offset/limit",
-        costUsd: 0.34,
-        costLabel: "+$0.340"
+        costUsd: 0.26,
+        costLabel: "+$0.260"
       },
       {
         turn: "T09",
         tag: "RAW LOGS",
         tone: "warn",
-        actor: "claude-opus-5",
+        actor: "claude-opus-5.5",
         detail: "Bash(npm test) — unpruned 412-line test & node_modules dump",
-        costUsd: 0.61,
-        costLabel: "+$0.610"
+        costUsd: 0.48,
+        costLabel: "+$0.480"
       },
       {
         turn: "T14",
         tag: "CACHE MISS",
         tone: "danger",
         actor: "unpinned proxy",
-        detail: "OpenRouter bounced backend -> cold cache write (48% hit rate)",
-        costUsd: 0.92,
-        costLabel: "+$0.920"
+        detail: "OpenRouter bounced backend -> cold cache write (50% hit rate)",
+        costUsd: 0.71,
+        costLabel: "+$0.710"
       },
       {
         turn: "T19",
         tag: "STRIKE 3",
         tone: "danger",
-        actor: "claude-opus-5",
+        actor: "claude-opus-5.5",
         detail: "Blind retry #3 dragging full 45k-token conversation baggage",
-        costUsd: 1.04,
-        costLabel: "+$1.040"
+        costUsd: 0.81,
+        costLabel: "+$0.810"
       },
       {
         turn: "T25",
         tag: "25/25 T3",
         tone: "neutral",
-        actor: "claude-opus-5",
-        detail: "Docs, lint & boilerplate tests also billed at $5/$25 frontier rate",
-        costUsd: 0.84,
-        costLabel: "+$0.840"
+        actor: "claude-opus-5.5",
+        detail: "Docs, lint & boilerplate tests also billed at $4/$20 frontier rate",
+        costUsd: 0.64,
+        costLabel: "+$0.640"
       }
     ]
   },
   guarded: {
     label: "3-Tier + Context Guard",
-    shortCost: "$0.74",
-    totalUsd: 0.74,
-    totalLabel: "$0.74",
+    shortCost: "$0.64",
+    totalUsd: 0.64,
+    totalLabel: "$0.64",
     tokensLabel: "450k in · 42k out",
     cacheHitLabel: "85% cache hit",
-    barWidthPct: 17.1,
-    summaryNote: "10 T1 scout · 13 T2 builder (pinned) · 2 T3 architect · saves $3.59 / task",
+    barWidthPct: 19.1,
+    summaryNote: "10 T1 scout · 13 T2 builder (pinned) · 2 T3 architect · saves $2.71 / task",
+    footnote: "vs $6.70 (-90%) on naive GPT-6.3 Astra",
     events: [
       {
         turn: "T01",
@@ -114,28 +119,28 @@ const SCENARIOS: Record<TraceMode, TraceScenario> = {
         turn: "T02",
         tag: "T1:SCOUT",
         tone: "teal",
-        actor: "gpt-6-luna",
-        detail: "rg -n + bounded Read -> returned 19-line Scout Brief ($0.10/1M)",
-        costUsd: 0.002,
-        costLabel: "+$0.002"
+        actor: "deepseek-v4.1-flash-1214",
+        detail: "rg -n + bounded Read -> returned 19-line Scout Brief ($0.034/1M)",
+        costUsd: 0.001,
+        costLabel: "+$0.001"
       },
       {
         turn: "T06",
         tag: "T3:ARCH",
         tone: "neutral",
-        actor: "claude-opus-5",
+        actor: "claude-opus-5.5",
         detail: "Read-only initial spec & edge cases (2 turns, zero file edits)",
-        costUsd: 0.3,
-        costLabel: "+$0.300"
+        costUsd: 0.24,
+        costLabel: "+$0.240"
       },
       {
         turn: "T11",
         tag: "T2:BUILD",
         tone: "teal",
-        actor: "claude-sonnet-5",
-        detail: "Surgical multi-file diff · provider-pinned at 85% cache hit ($0.20/1M)",
-        costUsd: 0.29,
-        costLabel: "+$0.290"
+        actor: "claude-sonnet-5.5",
+        detail: "Surgical multi-file diff · provider-pinned 85% cache ($0.10/1M)",
+        costUsd: 0.28,
+        costLabel: "+$0.280"
       },
       {
         turn: "T18",
@@ -143,17 +148,17 @@ const SCENARIOS: Record<TraceMode, TraceScenario> = {
         tone: "teal",
         actor: "run-lean.mjs",
         detail: "Compressed npm test output: 412 lines -> 28 lines (full log in /tmp)",
-        costUsd: 0.13,
-        costLabel: "+$0.130"
+        costUsd: 0.112,
+        costLabel: "+$0.112"
       },
       {
         turn: "T25",
         tag: "T1:SCOUT",
         tone: "teal",
-        actor: "gpt-6-luna",
+        actor: "deepseek-v4.1-flash-1214",
         detail: "Remaining 9 T1 turns (lint, docs, boilerplate tests) · PASS exit 0",
-        costUsd: 0.018,
-        costLabel: "+$0.018"
+        costUsd: 0.007,
+        costLabel: "+$0.007"
       }
     ]
   }
@@ -293,7 +298,7 @@ export function TraceSimulator() {
               (mode === "naive" ? "text-red-300" : "text-zinc-500")
             }
           >
-            $4.33
+            $3.35
           </span>
         </button>
 
@@ -312,10 +317,10 @@ export function TraceSimulator() {
           <span className="text-left leading-tight">3-Tier + Context Guard</span>
           <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
             <span className={mode === "guarded" ? "text-emerald-300" : "text-zinc-500"}>
-              $0.74
+              $0.64
             </span>
             <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-              -83%
+              -81%
             </span>
           </span>
         </button>
@@ -337,10 +342,10 @@ export function TraceSimulator() {
                   {ev.turn}
                 </span>
 
-                <span className="col-start-2 flex items-center gap-2 sm:col-start-auto">
+                <span className="col-start-2 flex min-w-0 items-center gap-2 sm:col-start-auto">
                   <span
                     className={
-                      "inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-tight whitespace-nowrap " +
+                      "inline-block shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-tight whitespace-nowrap " +
                       getTagClass(ev.tone)
                     }
                   >
@@ -393,7 +398,7 @@ export function TraceSimulator() {
             </span>
             {mode === "guarded" ? (
               <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 tabular-nums">
-                -83% vs $4.33
+                -81% vs $3.35
               </span>
             ) : (
               <span className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400">
@@ -424,14 +429,15 @@ export function TraceSimulator() {
             style={{
               width: isComplete
                 ? `${scenario.barWidthPct}%`
-                : `${Math.max(4, (runningUsd / 4.33) * 100)}%`
+                : `${Math.max(4, (runningUsd / NAIVE_BASELINE_USD) * 100)}%`
             }}
           />
         </div>
 
-        <p className="font-mono text-[10px] text-zinc-500">
-          {scenario.summaryNote}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[10px]">
+          <p className="text-zinc-500">{scenario.summaryNote}</p>
+          <p className="text-zinc-600 tabular-nums">{scenario.footnote}</p>
+        </div>
       </div>
     </section>
   );

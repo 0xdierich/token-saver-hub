@@ -767,21 +767,18 @@
             <span class="alias">tier1-scout</span>
           </td>
           <td>
-            <div class="model-line">openai/gpt-6-luna <span class="muted">(1.1M ctx, primary)</span></div>
-            <div class="model-line">deepseek/deepseek-v4.1-flash <span class="muted">(262K+ ctx)</span></div>
-            <div class="model-line">qwen/qwen3-coder <span class="muted">(262K ctx, fallback)</span></div>
-            <div class="model-line"><span class="code-note">$0 GPU:</span> qwen3.5:9b · gemma4:12b · qwen3-coder:30b <span class="muted">(Ollama /v1, reasoning_effort: "none")</span></div>
+            <div class="model-line">deepseek/deepseek-v4.1-flash-1214 <span class="muted">(1.05M · 225 tok/s, AA 49)</span></div>
+            <div class="model-line">openai/gpt-6-luna <span class="muted">(1.1M, fallback · fast)</span></div>
+            <div class="model-line"><span class="code-note">$0 GPU:</span> qwen3.5:9b · gemma4:12b · qwen3-coder:30b / 3.6:27b <span class="muted">(Ollama /v1, reasoning_effort: "none")</span></div>
           </td>
           <td class="price-cell">
+            <div>$0.034 / $0.46</div>
             <div>$0.10 / $0.50</div>
-            <div>$0.10 / $0.40</div>
-            <div>$0.30 / $1.00</div>
             <div class="teal">$0.00 / $0.00</div>
           </td>
           <td class="price-cell">
+            <div class="teal">$0.003–.009</div>
             <div class="teal">$0.01</div>
-            <div class="teal">$0.01</div>
-            <div class="teal">$0.10</div>
             <div class="teal">$0.00</div>
           </td>
           <td>
@@ -796,16 +793,16 @@
             <span class="alias">tier2-builder</span>
           </td>
           <td>
-            <div class="model-line">anthropic/claude-sonnet-5 <span class="muted">(1M ctx · pin Anthropic &rarr; Bedrock)</span></div>
-            <div class="model-line">openai/gpt-6-sol <span class="muted">(1.1M ctx · pin OpenAI &rarr; Azure)</span></div>
+            <div class="model-line">anthropic/claude-sonnet-5.5 <span class="muted">(1M · pin Anthropic/Bedrock)</span></div>
+            <div class="model-line">openai/gpt-6.2-sol <span class="muted">(1.1M, fallback · pin OpenAI)</span></div>
           </td>
           <td class="price-cell">
             <div>$2.00 / $10.00</div>
             <div>$2.00 / $10.00</div>
           </td>
           <td class="price-cell">
-            <div class="teal">$0.20</div>
-            <div class="teal">$0.20</div>
+            <div class="teal">$0.10</div>
+            <div class="teal">$0.11–$0.30</div>
           </td>
           <td>
             <span class="share-val">30–45% of turns</span>
@@ -819,18 +816,18 @@
             <span class="alias">tier3-architect</span>
           </td>
           <td>
-            <div class="model-line">anthropic/claude-opus-5 <span class="muted">(1M ctx, primary · read-only)</span></div>
-            <div class="model-line">openai/gpt-6.3-astra <span class="muted">(1.1M ctx, heavy fallback)</span></div>
-            <div class="model-line">anthropic/claude-fable-5.2 <span class="muted">(1M ctx, heavy fallback)</span></div>
+            <div class="model-line">anthropic/claude-opus-5.5 <span class="muted">(1M, default · AA Eng 65.0, read-only)</span></div>
+            <div class="model-line">openai/gpt-6.3-astra <span class="muted">(1.05M, heavy · AA Intel 64 / Eng 68)</span></div>
+            <div class="model-line">anthropic/claude-fable-5.2 <span class="muted">(1M, heavy · AA Eng 73 / FC 49.1%)</span></div>
           </td>
           <td class="price-cell">
-            <div class="orange">$5.00 / $25.00</div>
+            <div class="orange">$4.00 / $20.00</div>
             <div class="orange">$8.00 / $40.00</div>
             <div class="orange">$8.00 / $40.00</div>
           </td>
           <td class="price-cell">
-            <div>$0.50</div>
-            <div>$0.80</div>
+            <div class="teal">$0.20</div>
+            <div>$0.40</div>
             <div class="teal">$0.20</div>
           </td>
           <td>
@@ -842,9 +839,9 @@
     </table>
 
     <div class="telemetry-strip">
-      <span>25-TURN MATH: <span class="strong">NAIVE OPUS-5 $4.33</span> (1.12M in · 50k out · 48% cache)</span>
-      <span>&rarr; <span class="strong">3-TIER + GUARD $0.74</span> (10 T1 · 13 T2 · 2 T3 · 85% cache)</span>
-      <span class="delta">-83% BURN</span>
+      <span>25-TURN MATH: <span class="strong">NAIVE OPUS 5.5 $3.35</span> (Astra $6.70)</span>
+      <span>&rarr; <span class="strong">3-TIER + GUARD $0.64</span> (10 T1 · 13 T2 · 2 T3 · 85% cache)</span>
+      <span class="delta">-81% (-90% ASTRA)</span>
     </div>
   </div>
 
@@ -906,7 +903,7 @@
         <rect x="276" y="9" width="128" height="56" fill="#EFFAF8" stroke="#0F766E" stroke-width="1.2" />
         <rect x="276" y="9" width="128" height="14" fill="#0F766E" />
         <text x="340" y="19" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">T1 · SCOUT (READ-ONLY)</text>
-        <text x="340" y="36" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" fill="#111113">gpt-6-luna / $0 GPU</text>
+        <text x="340" y="36" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.4" fill="#111113">v4.1-flash-1214 / $0 GPU</text>
         <text x="340" y="49" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#0F766E">&lt;=25L brief + exact file:line</text>
 
         <line x1="404" y1="37" x2="432" y2="37" stroke="#111113" stroke-width="1" marker-end="url(#arr-ink)" />
@@ -914,7 +911,7 @@
         <rect x="434" y="9" width="142" height="56" fill="#FFFFFF" stroke="#111113" stroke-width="1.2" />
         <rect x="434" y="9" width="142" height="14" fill="#27272A" />
         <text x="505" y="19" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">T2 · BUILDER (SCOPED)</text>
-        <text x="505" y="36" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" fill="#111113">sonnet-5 / gpt-6-sol</text>
+        <text x="505" y="36" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#111113">sonnet-5.5 / gpt-6.2-sol</text>
         <text x="505" y="49" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#52525B">Surgical diff + run-lean.mjs</text>
 
         <line x1="576" y1="37" x2="604" y2="37" stroke="#111113" stroke-width="1" marker-end="url(#arr-ink)" />
@@ -941,7 +938,7 @@
         <rect x="316" y="110" width="214" height="56" fill="#FFFFFF" stroke="#D9381E" stroke-width="1.3" />
         <rect x="316" y="110" width="214" height="14" fill="#D9381E" />
         <text x="423" y="120" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">T3 · ARCHITECT (READ-ONLY · MAX 4 TURNS)</text>
-        <text x="423" y="137" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" fill="#111113">claude-opus-5 / gpt-6.3-astra</text>
+        <text x="423" y="137" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.0" fill="#111113">claude-opus-5.5 / gpt-6.3-astra</text>
         <text x="423" y="151" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#52525B">Zero edits · Outputs Locked Builder Checklist</text>
 
         <polyline points="423,110 423,87 468,87 468,67" fill="none" stroke="#0F766E" stroke-width="1.2" marker-end="url(#arr-teal)" />
@@ -971,27 +968,27 @@
       <div class="panel">
         <div class="panel-label">
           <span>COST PHYSICS: WARM CACHE VS. THRASH</span>
-          <span style="color: var(--teal);">-90% INPUT</span>
+          <span style="color: var(--teal);">-95% INPUT</span>
         </div>
 
         <svg viewBox="0 0 340 82" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;font-variant-ligatures:none;">
-          <text x="0" y="9" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#52525B">SONNET-5 COLD INPUT (RESET / UNPINNED)</text>
+          <text x="0" y="9" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#52525B">SONNET 5.5 COLD INPUT (RESET / UNPINNED)</text>
           <rect x="0" y="13" width="246" height="9" fill="#D4D4D8" />
           <text x="339" y="20.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#111113">$2.00 / 1M</text>
 
-          <text x="0" y="36" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#0F766E" font-weight="700">SONNET-5 WARM CACHE READ (PINNED)</text>
-          <rect x="0" y="40" width="25" height="9" fill="#0F766E" />
-          <rect x="25" y="40" width="221" height="9" fill="#EFFAF8" stroke="#0F766E" stroke-width="0.45" stroke-dasharray="2,2" />
-          <text x="339" y="47.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#0F766E">$0.20 (-90%)</text>
+          <text x="0" y="36" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#0F766E" font-weight="700">SONNET 5.5 WARM CACHE READ (PINNED)</text>
+          <rect x="0" y="40" width="13" height="9" fill="#0F766E" />
+          <rect x="13" y="40" width="233" height="9" fill="#EFFAF8" stroke="#0F766E" stroke-width="0.45" stroke-dasharray="2,2" />
+          <text x="339" y="47.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#0F766E">$0.10 (-95%)</text>
 
-          <text x="0" y="63" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#52525B">25-TURN SESSION: NAIVE $4.33 VS. 3-TIER</text>
+          <text x="0" y="63" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#52525B">25-TURN SESSION: NAIVE $3.35 VS. 3-TIER</text>
           <rect x="0" y="67" width="246" height="9" fill="#E4E4E7" />
-          <rect x="0" y="67" width="42" height="9" fill="#0F766E" />
-          <text x="339" y="74.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#0F766E">$0.74 (-83%)</text>
+          <rect x="0" y="67" width="47" height="9" fill="#0F766E" />
+          <text x="339" y="74.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#0F766E">$0.64 (-81%)</text>
         </svg>
 
         <p class="prose-blunt">
-          <strong>Why "clear chat every 10 turns" wastes money:</strong> wiping a clean mid-task thread destroys warm prompt prefixes, forcing cold cache writes at <strong>10x input cost</strong> (<code>$0.20 &rarr; $2.00</code>). Worse, unpinned OpenRouter routing bounces requests across backends (Anthropic / Bedrock / Vertex), thrashing cache hits to <strong>0%</strong>. Always pin <code>provider.order</code> in <code>openrouter-litellm.yaml</code>.
+          <strong>Why "clear chat every 10 turns" wastes money:</strong> wiping a clean mid-task thread destroys warm prompt prefixes, forcing cold cache writes at <strong>20x input cost</strong> (<code>$0.10 &rarr; $2.00</code>). Worse, unpinned OpenRouter routing bounces requests across backends (Anthropic / Bedrock / Vertex), thrashing cache hits to <strong>0%</strong>. Always pin <code>provider.order</code> in <code>openrouter-litellm.yaml</code>.
         </p>
       </div>
 
@@ -1057,7 +1054,7 @@
       </div>
       <div class="kill-card">
         <span class="kill-num">06</span>
-        <div><strong>No unpinned backend hopping:</strong> Mid-session provider drift kills 90% cache discounts; pin <code>provider.order</code>.</div>
+        <div><strong>No unpinned backend hopping:</strong> Mid-session provider drift kills 95% cache discounts; pin <code>provider.order</code>.</div>
       </div>
     </div>
   </div>

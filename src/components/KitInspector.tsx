@@ -109,7 +109,7 @@ function PdfMiniaturePreview() {
           <div className="mt-2 space-y-1.5 text-[10px] leading-snug">
             <div className="border border-[#D4D4D8] bg-white p-1.5">
               <div className="text-[9px] font-bold text-[#0F766E]">BLOCK A // COST MATRIX</div>
-              <div className="text-[#52525B]">T1 gpt-6-luna ($0.10) / $0 GPU · T2 sonnet-5 ($2) · T3 opus-5 ($5)</div>
+              <div className="text-[#52525B]">T1 v4.1-flash-1214 ($0.034) / $0 GPU · T2 sonnet-5.5 ($2) · T3 opus-5.5 ($4)</div>
             </div>
             <div className="border border-[#D4D4D8] bg-white p-1.5">
               <div className="text-[9px] font-bold text-[#111113]">BLOCK B // SVG FLOWCHART</div>
@@ -117,7 +117,7 @@ function PdfMiniaturePreview() {
             </div>
             <div className="border border-[#D4D4D8] bg-white p-1.5">
               <div className="text-[9px] font-bold text-[#0F766E]">BLOCK C // CACHE LOCALITY</div>
-              <div className="text-[#52525B]">$2.00 -&gt; $0.20 (-90%) warm cache + 4 hard state.md flush triggers</div>
+              <div className="text-[#52525B]">$2.00 -&gt; $0.10 (-95%) warm cache + 4 hard state.md flush triggers</div>
             </div>
             <div className="border-l-2 border-[#D9381E] bg-white p-1.5 pl-2">
               <div className="text-[9px] font-bold text-[#D9381E]">BLOCK D // 6 KILL-SWITCHES</div>
