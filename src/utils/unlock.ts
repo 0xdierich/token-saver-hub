@@ -1,6 +1,6 @@
 export type PostUrlDiagnosis =
   | { ok: true }
-  | { ok: false; code: "ERR_EMPTY" | "ERR_DOMAIN" | "ERR_PATH" | "ERR_POST_ID"; message: string };
+  | { ok: false; code: "EMPTY" | "DOMAIN" | "PATH" | "POST_ID"; message: string };
 
 export function getUnlockStorageKey(packId: string): string {
   return `unlocked_pack_${packId}`;
@@ -22,8 +22,8 @@ export function diagnosePostUrl(rawInput: string, postId: string): PostUrlDiagno
   if (!trimmed) {
     return {
       ok: false,
-      code: "ERR_EMPTY",
-      message: "ERR_EMPTY: paste an x.com or twitter.com post URL to continue"
+      code: "EMPTY",
+      message: "Paste the X post link to continue."
     };
   }
 
@@ -31,25 +31,26 @@ export function diagnosePostUrl(rawInput: string, postId: string): PostUrlDiagno
   if (!domainPattern.test(trimmed)) {
     return {
       ok: false,
-      code: "ERR_DOMAIN",
-      message: "ERR_DOMAIN: expected x.com or twitter.com URL"
+      code: "DOMAIN",
+      message: "Paste a valid x.com or twitter.com post link."
     };
   }
 
-  const statusPattern = /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)\/.+\/status\/(\d+)(?:\/?(?:[?#].*)?)?$/i;
+  const statusPattern =
+    /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)\/.+\/status\/(\d+)(?:\/?(?:[?#].*)?)?$/i;
   if (!statusPattern.test(trimmed)) {
     return {
       ok: false,
-      code: "ERR_PATH",
-      message: "ERR_PATH: URL missing /status/<id> — copy link directly from the post share menu"
+      code: "PATH",
+      message: "That link isn't a post URL — use Share → Copy link on the post."
     };
   }
 
   if (!isValidPostUrl(trimmed, postId)) {
     return {
       ok: false,
-      code: "ERR_POST_ID",
-      message: `ERR_POST_ID: link does not match target post status/${postId} — copy link from the post share menu`
+      code: "POST_ID",
+      message: "That link doesn't match the target X post — use Share → Copy link on the post."
     };
   }
 

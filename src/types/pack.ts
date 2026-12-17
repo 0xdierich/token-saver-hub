@@ -15,6 +15,8 @@ export interface Pack {
   subtitle: string;
   postId: string;
   xHandle: string;
+  repoUrl?: string;
+  agentInstallPrompt?: string;
   zipFileCount?: number;
   zipSizeLabel?: string;
   testCount?: number;

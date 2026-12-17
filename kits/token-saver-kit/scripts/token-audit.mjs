@@ -3,16 +3,17 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// Approximate Dec 2026 USD rates per 1M tokens.
+// Verified Dec 17, 2026 Artificial Analysis + OpenRouter USD rates per 1M tokens.
 const MODEL_RATES = [
   { match: /fable/i, label: "claude-fable-5.2", input: 8.0, output: 40.0, cacheRead: 0.2, cacheWrite: 10.0 },
-  { match: /gpt-6(?:\.\d+)?-astra/i, label: "gpt-6.3-astra", input: 8.0, output: 40.0, cacheRead: 0.8, cacheWrite: 8.0 },
-  { match: /opus/i, label: "claude-opus-5", input: 5.0, output: 25.0, cacheRead: 0.5, cacheWrite: 6.25 },
-  { match: /sonnet/i, label: "claude-sonnet-5", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.5 },
+  { match: /gpt-6(?:\.\d+)?-astra/i, label: "gpt-6.3-astra", input: 8.0, output: 40.0, cacheRead: 0.4, cacheWrite: 8.0 },
+  { match: /opus/i, label: "claude-opus-5.5", input: 4.0, output: 20.0, cacheRead: 0.2, cacheWrite: 5.0 },
+  { match: /sonnet/i, label: "claude-sonnet-5.5", input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 2.5 },
+  { match: /gemini-4-neon/i, label: "gemini-4-neon", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.0 },
   { match: /haiku/i, label: "claude-haiku", input: 0.8, output: 4.0, cacheRead: 0.08, cacheWrite: 1.0 },
   { match: /gpt-6(?:\.\d+)?-luna/i, label: "gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.1 },
-  { match: /gpt-6(?:\.\d+)?-sol/i, label: "gpt-6-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
-  { match: /deepseek-v4(?:\.\d+)?-flash/i, label: "deepseek-v4.1-flash", input: 0.1, output: 0.4, cacheRead: 0.01, cacheWrite: 0.1 },
+  { match: /gpt-6(?:\.\d+)?-sol/i, label: "gpt-6.2-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
+  { match: /deepseek-v4(?:\.\d+)?-flash/i, label: "deepseek-v4.1-flash-1214", input: 0.034, output: 0.46, cacheRead: 0.009, cacheWrite: 0.034 },
   { match: /qwen3-coder/i, label: "qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.1, cacheWrite: 0.3 }
 ];
 
@@ -20,7 +21,7 @@ const FALLBACK_RATE = {
   label: "fallback-mid-tier",
   input: 2.0,
   output: 10.0,
-  cacheRead: 0.2,
+  cacheRead: 0.1,
   cacheWrite: 2.5,
   isFallback: true
 };

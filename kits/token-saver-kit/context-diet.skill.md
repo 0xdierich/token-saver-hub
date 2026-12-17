@@ -40,7 +40,7 @@ What `run-lean.mjs` guarantees:
 
 ## 3. Cache-Aware Session Hygiene & `state.md` (<40 Lines)
 
-Prompt caching discounts repeated prefix tokens by ~90%. Do **not** blindly clear context in the middle of a clean, focused task while your cache is warm.
+Prompt caching discounts repeated prefix tokens by 90-95% ($2.00 -> $0.10 on Claude Sonnet 5.5). Do **not** blindly clear context in the middle of a clean, focused task while your cache is warm.
 
 Write/update `state.md` (**strictly <40 lines**) and start a fresh session **only** when:
 - Moving to an unrelated task or PR,

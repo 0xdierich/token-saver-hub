@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Bash
 Audit whether a session reset is actually cost-positive before flushing `state.md`. Note (if any): $ARGUMENTS
 
 ## Step 1 — Cache-Aware Reset Gate
-Warm prompt caches cut input cost ~90% ($2.00 -> $0.20 on Sonnet-5). Resetting mid-task wastes money on cold cache rebuilds. Flush **ONLY** if at least one trigger holds:
+Warm prompt caches cut input cost 95% ($2.00 -> $0.10 on Claude Sonnet 5.5). Resetting mid-task wastes money on cold cache rebuilds. Flush **ONLY** if at least one trigger holds:
 1. **Task boundary:** Switching to an unrelated feature, bug, or PR.
 2. **Pre-escalation:** Immediately before handing a Strike 2 packet to Tier 3 (`architect`).
 3. **Dead-end pollution:** Failed patches corrupted active history.

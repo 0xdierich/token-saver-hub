@@ -225,7 +225,7 @@ try {
       {
         message: {
           id: "msg_1",
-          model: "claude-sonnet-5",
+          model: "claude-sonnet-5.5",
           content: [
             { type: "tool_use", id: "tu_1", name: "Bash", input: { command: "npm test" } }
           ],
@@ -247,7 +247,7 @@ try {
       {
         message: {
           id: "msg_2",
-          model: "claude-opus-5",
+          model: "claude-opus-5.5",
           usage: {
             input_tokens: 2000,
             cache_read_input_tokens: 8000,
@@ -262,7 +262,7 @@ try {
     const textRes = spawnSync(process.execPath, [AUDIT_PATH, fixturePath], { encoding: "utf8" });
     assert.equal(textRes.status, 0, `token-audit text failed: ${textRes.stderr}`);
     assert.match(textRes.stdout, /Cache Hit Rate\s*:\s*85\.0%/);
-    assert.match(textRes.stdout, /Estimated Cost\s*:\s*\$0\.0478 USD/);
+    assert.match(textRes.stdout, /Estimated Cost\s*:\s*\$0\.0375 USD/);
     assert.match(textRes.stdout, /Bash\(npm test\)/);
 
     const jsonRes = spawnSync(process.execPath, [AUDIT_PATH, fixturePath, "--json"], {
@@ -380,12 +380,12 @@ try {
   runTest("12. [regression] token-audit.mjs parses both Anthropic and OpenAI/OpenRouter usage schemas", () => {
     const mixedFixture = path.join(tmpDir, "mixed-session.jsonl");
     const records = [
-      // Anthropic schema: claude-sonnet-5 ($2/$10, $0.20 cache read)
-      // in=2000 ($0.004) + cache_r=8000 ($0.0016) + out=1000 ($0.01) = $0.0156
+      // Anthropic schema: claude-sonnet-5.5 ($2/$10, $0.10 cache read)
+      // in=2000 ($0.004) + cache_r=8000 ($0.0008) + out=1000 ($0.01) = $0.0148
       {
         message: {
           id: "anth_1",
-          model: "claude-sonnet-5",
+          model: "claude-sonnet-5.5",
           usage: {
             input_tokens: 2000,
             cache_read_input_tokens: 8000,
@@ -394,8 +394,8 @@ try {
           }
         }
       },
-      // OpenAI/OpenRouter schema: openai/gpt-6.3-astra ($8/$40, $0.80 cache read)
-      // prompt_tokens=10000 with cached_tokens=7000 -> uncached=3000 ($0.024) + cache_r=7000 ($0.0056) + out=500 ($0.02) = $0.0496
+      // OpenAI/OpenRouter schema: openai/gpt-6.3-astra ($8/$40, $0.40 cache read)
+      // prompt_tokens=10000 with cached_tokens=7000 -> uncached=3000 ($0.024) + cache_r=7000 ($0.0028) + out=500 ($0.02) = $0.0468
       {
         id: "oai_1",
         model: "openai/gpt-6.3-astra",
@@ -407,11 +407,11 @@ try {
           }
         }
       },
-      // OpenRouter qwen3-coder ($0.30/$1.00, $0.10 cache read)
-      // prompt_tokens=10000 with cached_tokens=5000 -> uncached=5000 ($0.0015) + cache_r=5000 ($0.0005) + out=1000 ($0.001) = $0.0030
+      // OpenRouter deepseek-v4.1-flash-1214 ($0.034/$0.46, $0.009 cache read)
+      // prompt_tokens=10000 with cached_tokens=5000 -> uncached=5000 ($0.00017) + cache_r=5000 ($0.000045) + out=1000 ($0.00046) = $0.000675
       {
         id: "oai_2",
-        model: "qwen/qwen3-coder",
+        model: "deepseek/deepseek-v4.1-flash-1214",
         usage: {
           prompt_tokens: 10000,
           completion_tokens: 1000,
@@ -433,7 +433,7 @@ try {
     assert.equal(parsed.totals.cacheReadTokens, 20000, "Must sum cache reads across both schemas (8000+7000+5000)");
     assert.equal(parsed.totals.outputTokens, 2500, "Must sum outputs across both schemas (1000+500+1000)");
     assert.equal(parsed.cacheHitRatePct, 66.7);
-    assert.equal(parsed.estimatedCostUsd, 0.0682);
+    assert.equal(parsed.estimatedCostUsd, 0.0623);
   });
 
   runTest("13. install.mjs --target claude installs all 5 slash commands cleanly (and --target cursor does not)", () => {

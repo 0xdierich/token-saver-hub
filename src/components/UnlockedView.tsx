@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "../types/pack";
-import { copyTextToClipboard, getUnlockStorageKey } from "../utils/unlock";
+import { copyTextToClipboard } from "../utils/unlock";
 
 interface UnlockedViewProps {
   pack: Pack;
 }
 
+type SetupTab = "agent" | "cli";
+
 function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
       <path
         d="M3.25 8.5 6.5 11.75 12.75 4.75"
         stroke="currentColor"
@@ -25,20 +22,15 @@ function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-function ClipboardIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+function CopyIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
       <rect
         x="5"
         y="3"
         width="8"
         height="10"
-        rx="1.25"
+        rx="1.5"
         stroke="currentColor"
         strokeWidth="1.35"
       />
@@ -54,12 +46,7 @@ function ClipboardIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
 
 function DownloadIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
       <path
         d="M8 2.5v7.25m0 0L5.25 7M8 9.75 10.75 7M3 12.75h10"
         stroke="currentColor"
@@ -71,68 +58,65 @@ function DownloadIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-function DocumentIcon() {
+function GitHubIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className="h-3.5 w-3.5 shrink-0"
-    >
-      <path
-        d="M4 2.5h5.25L12.5 5.75V13a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M5.5 8.5h5M5.5 10.75h3.25"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className={className}>
+      <path d="M8 0.5C3.86 0.5 0.5 3.86 0.5 8c0 3.31 2.15 6.12 5.13 7.11.38.07.51-.16.51-.36 0-.18-.01-.77-.01-1.4-2.09.45-2.53-.89-2.53-.89-.34-.87-.83-1.1-.83-1.1-.68-.46.05-.45.05-.45.75.05 1.15.77 1.15.77.67 1.15 1.76.82 2.19.63.07-.49.26-.82.48-1.01-1.67-.19-3.42-.83-3.42-3.71 0-.82.29-1.49.77-2.01-.08-.19-.33-.95.07-1.99 0 0 .63-.2 2.06.77a7.17 7.17 0 0 1 3.76 0c1.43-.97 2.06-.77 2.06-.77.4 1.04.15 1.8.07 1.99.48.52.77 1.19.77 2.01 0 2.89-1.76 3.52-3.43 3.71.27.23.51.69.51 1.39 0 1-.01 1.81-.01 2.06 0 .2.14.44.52.36A7.5 7.5 0 0 0 15.5 8c0-4.14-3.36-7.5-7.5-7.5Z" />
     </svg>
   );
 }
 
-function splitSetupStep(raw: string): { label: string | null; command: string } {
+function extractCommand(raw: string): string {
   const separator = raw.indexOf(": ");
-  if (separator === -1) {
-    return { label: null, command: raw.trim() };
-  }
-  return {
-    label: raw.slice(0, separator).trim(),
-    command: raw.slice(separator + 2).trim()
-  };
+  return separator === -1 ? raw.trim() : raw.slice(separator + 2).trim();
 }
 
 export function UnlockedView({ pack }: UnlockedViewProps) {
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const resolvedAgentPrompt = useMemo(() => {
+    const raw = pack.agentInstallPrompt ?? "";
+    if (!raw) return "";
+    return pack.repoUrl ? raw.replace(/\{\{repoUrl\}\}/g, pack.repoUrl) : raw;
+  }, [pack.agentInstallPrompt, pack.repoUrl]);
+
+  const [setupTab, setSetupTab] = useState<SetupTab>(
+    resolvedAgentPrompt ? "agent" : "cli"
+  );
+  const [copiedAgentPrompt, setCopiedAgentPrompt] = useState(false);
+  const [copiedTestPrompt, setCopiedTestPrompt] = useState(false);
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
-  const promptTimerRef = useRef<number | null>(null);
+
+  const agentTimerRef = useRef<number | null>(null);
+  const testTimerRef = useRef<number | null>(null);
   const stepTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (promptTimerRef.current !== null) {
-        window.clearTimeout(promptTimerRef.current);
-      }
-      if (stepTimerRef.current !== null) {
-        window.clearTimeout(stepTimerRef.current);
-      }
+      if (agentTimerRef.current !== null) window.clearTimeout(agentTimerRef.current);
+      if (testTimerRef.current !== null) window.clearTimeout(testTimerRef.current);
+      if (stepTimerRef.current !== null) window.clearTimeout(stepTimerRef.current);
     };
   }, []);
 
-  const handleCopyPrompt = useCallback(async () => {
+  const handleCopyAgentPrompt = useCallback(async () => {
+    if (!resolvedAgentPrompt) return;
+    const ok = await copyTextToClipboard(resolvedAgentPrompt);
+    if (!ok) return;
+    setCopiedAgentPrompt(true);
+    if (agentTimerRef.current !== null) window.clearTimeout(agentTimerRef.current);
+    agentTimerRef.current = window.setTimeout(() => {
+      setCopiedAgentPrompt(false);
+      agentTimerRef.current = null;
+    }, 2000);
+  }, [resolvedAgentPrompt]);
+
+  const handleCopyTestPrompt = useCallback(async () => {
     const ok = await copyTextToClipboard(pack.testPrompt);
     if (!ok) return;
-    setCopiedPrompt(true);
-    if (promptTimerRef.current !== null) {
-      window.clearTimeout(promptTimerRef.current);
-    }
-    promptTimerRef.current = window.setTimeout(() => {
-      setCopiedPrompt(false);
-      promptTimerRef.current = null;
+    setCopiedTestPrompt(true);
+    if (testTimerRef.current !== null) window.clearTimeout(testTimerRef.current);
+    testTimerRef.current = window.setTimeout(() => {
+      setCopiedTestPrompt(false);
+      testTimerRef.current = null;
     }, 2000);
   }, [pack.testPrompt]);
 
@@ -140,9 +124,7 @@ export function UnlockedView({ pack }: UnlockedViewProps) {
     const ok = await copyTextToClipboard(command);
     if (!ok) return;
     setCopiedStepIdx(index);
-    if (stepTimerRef.current !== null) {
-      window.clearTimeout(stepTimerRef.current);
-    }
+    if (stepTimerRef.current !== null) window.clearTimeout(stepTimerRef.current);
     stepTimerRef.current = window.setTimeout(() => {
       setCopiedStepIdx(null);
       stepTimerRef.current = null;
@@ -164,162 +146,234 @@ export function UnlockedView({ pack }: UnlockedViewProps) {
       }
       if (window.getSelection()?.toString()) return;
       event.preventDefault();
-      void handleCopyPrompt();
+      if (setupTab === "agent" && resolvedAgentPrompt) {
+        void handleCopyAgentPrompt();
+      } else {
+        void handleCopyTestPrompt();
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleCopyPrompt]);
+  }, [setupTab, resolvedAgentPrompt, handleCopyAgentPrompt, handleCopyTestPrompt]);
 
-  const zipMeta =
-    pack.zipFileCount && pack.zipSizeLabel
-      ? `${pack.zipFileCount} files · ${pack.zipSizeLabel}`
-      : "zip bundle";
+  const fileCount = pack.zipFileCount ?? pack.fileList.length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 rounded border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-1 font-mono text-xs text-emerald-300">
-          <CheckIcon className="h-3.5 w-3.5" />
-          <span>[OK] UNLOCKED</span>
-        </div>
-        <span className="font-mono text-[11px] text-zinc-500">
-          localStorage: {getUnlockStorageKey(pack.id)}
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+          <CheckIcon className="h-3 w-3" />
+          <span>Unlocked</span>
         </span>
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+            {fileCount} files · 0 deps
+          </span>
+          {pack.repoUrl && (
+            <>
+              <span aria-hidden="true" className="text-zinc-700">
+                ·
+              </span>
+              <a
+                href={pack.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-zinc-400 transition hover:text-white"
+              >
+                <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Open source on GitHub &#8599;</span>
+              </a>
+            </>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <a
           href={pack.downloadZipUrl}
           download
-          className="flex w-full items-center justify-between gap-3 rounded-md bg-zinc-100 px-4 py-3 text-sm font-medium text-zinc-950 transition hover:bg-white active:scale-[0.995]"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200 active:scale-[0.995]"
         >
-          <span className="inline-flex items-center gap-2">
-            <DownloadIcon />
-            <span>Download full kit (.zip)</span>
-          </span>
-          <span className="shrink-0 whitespace-nowrap rounded bg-zinc-900/10 px-2 py-0.5 font-mono text-[11px] text-zinc-700 tabular-nums">
-            {zipMeta}
-          </span>
+          <DownloadIcon />
+          <span>Download full kit (.zip)</span>
         </a>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           <a
             href={pack.downloadPdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between gap-2 rounded-md border border-[#27272A] bg-[#0A0A0D] px-3.5 py-2.5 font-mono text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 hover:text-zinc-50"
+            className="flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-center text-xs font-medium text-zinc-200 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
           >
-            <span className="inline-flex min-w-0 items-center gap-2">
-              <DocumentIcon />
-              <span className="truncate">routing-cheatsheet.pdf</span>
-            </span>
-            <span className="shrink-0 text-[10px] text-zinc-500">2p A4</span>
+            <span className="truncate">2-page cheatsheet (.pdf)</span>
           </a>
 
           <a
             href={pack.downloadMdUrl}
             download
-            className="flex items-center justify-between gap-2 rounded-md border border-[#27272A] bg-[#0A0A0D] px-3.5 py-2.5 font-mono text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 hover:text-zinc-50"
+            className="flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-center font-mono text-[11px] text-zinc-200 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
           >
-            <span className="inline-flex min-w-0 items-center gap-2">
-              <DownloadIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">context-diet.skill.md</span>
-            </span>
-            <span className="shrink-0 text-[10px] text-zinc-500">skill</span>
+            <span className="truncate">context-diet.skill.md</span>
           </a>
         </div>
       </div>
 
       <div className="space-y-2.5">
-        <h3 className="font-mono text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
-          One-time setup
-        </h3>
-        <ol className="divide-y divide-[#18181B] overflow-hidden rounded-md border border-[#1F1F23] bg-[#070709]">
-          {pack.setupSteps.map((rawStep, index) => {
-            const { label, command } = splitSetupStep(rawStep);
-            const isCopied = copiedStepIdx === index;
-            return (
-              <li
-                key={rawStep}
-                className="group flex items-start justify-between gap-3 px-3.5 py-3"
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                  <span className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums">
-                    0{index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    {label && (
-                      <div className="text-xs text-zinc-400">{label}</div>
-                    )}
-                    <code className="block overflow-x-auto font-mono text-[11px] leading-relaxed text-zinc-100 sm:text-xs">
-                      {command}
-                    </code>
-                  </div>
-                </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-medium text-zinc-400">Quick setup</h3>
 
+          {resolvedAgentPrompt && (
+            <div
+              role="tablist"
+              aria-label="Setup method"
+              className="inline-flex items-center rounded-lg border border-white/[0.07] bg-[#0A0A0C] p-0.5 text-[11px]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={setupTab === "agent"}
+                onClick={() => setSetupTab("agent")}
+                className={
+                  "cursor-pointer rounded-md px-2.5 py-1 font-medium transition " +
+                  (setupTab === "agent"
+                    ? "bg-white/[0.1] text-white"
+                    : "text-zinc-500 hover:text-zinc-300")
+                }
+              >
+                Ask your agent
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={setupTab === "cli"}
+                onClick={() => setSetupTab("cli")}
+                className={
+                  "cursor-pointer rounded-md px-2.5 py-1 font-medium transition " +
+                  (setupTab === "cli"
+                    ? "bg-white/[0.1] text-white"
+                    : "text-zinc-500 hover:text-zinc-300")
+                }
+              >
+                Manual CLI
+              </button>
+            </div>
+          )}
+        </div>
+
+        {setupTab === "agent" && resolvedAgentPrompt ? (
+          <div className="space-y-2">
+            <p className="text-xs text-zinc-500">
+              Paste this into Claude Code, Cursor, Codex, or Hermes — your agent handles the rest.
+            </p>
+
+            <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0A0C]">
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
+                <span className="font-mono text-[11px] text-zinc-500">
+                  1-prompt installer
+                </span>
                 <button
                   type="button"
-                  onClick={() => void handleCopyStep(command, index)}
-                  aria-label={`Copy setup command ${index + 1}`}
+                  onClick={() => void handleCopyAgentPrompt()}
                   className={
-                    "mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-1 font-mono text-[11px] transition " +
-                    (isCopied
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                      : "border-[#27272A] bg-[#111114] text-zinc-400 hover:border-zinc-600 hover:text-zinc-100 sm:opacity-80 sm:group-hover:opacity-100")
+                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition " +
+                    (copiedAgentPrompt
+                      ? "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "bg-white text-zinc-950 hover:bg-zinc-200")
                   }
                 >
-                  {isCopied ? (
+                  {copiedAgentPrompt ? (
                     <>
                       <CheckIcon className="h-3 w-3" />
-                      <span>[OK]</span>
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
-                      <ClipboardIcon className="h-3 w-3" />
-                      <span>Copy</span>
+                      <CopyIcon className="h-3 w-3" />
+                      <span>Copy prompt</span>
                     </>
                   )}
                 </button>
-              </li>
-            );
-          })}
-        </ol>
+              </div>
+              <pre className="overflow-x-auto whitespace-pre-wrap p-3 font-mono text-[11px] leading-relaxed text-zinc-200 select-all">
+                {resolvedAgentPrompt}
+              </pre>
+            </div>
+          </div>
+        ) : (
+          <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0A0C]">
+            {pack.setupSteps.map((rawStep, index) => {
+              const command = extractCommand(rawStep);
+              const isCopied = copiedStepIdx === index;
+              return (
+                <li
+                  key={rawStep}
+                  className="flex items-center justify-between gap-2.5 px-3 py-2.5"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span className="shrink-0 font-mono text-[11px] text-zinc-600 tabular-nums">
+                      {index + 1}
+                    </span>
+                    <code className="block overflow-x-auto whitespace-nowrap font-mono text-[11px] text-zinc-200">
+                      {command}
+                    </code>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyStep(command, index)}
+                    aria-label={`Copy setup command ${index + 1}`}
+                    title={isCopied ? "Copied" : "Copy command"}
+                    className={
+                      "inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition " +
+                      (isCopied
+                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                        : "border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:border-white/15 hover:text-white")
+                    }
+                  >
+                    {isCopied ? (
+                      <CheckIcon className="h-3.5 w-3.5" />
+                    ) : (
+                      <CopyIcon className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-mono text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
-            Test prompt
+          <h3 className="text-xs font-medium text-zinc-400">
+            Verify routing (optional test prompt)
           </h3>
           <button
             type="button"
-            onClick={() => void handleCopyPrompt()}
+            onClick={() => void handleCopyTestPrompt()}
             className={
-              "inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs transition " +
-              (copiedPrompt
-                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                : "border-[#27272A] bg-[#111114] text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900 hover:text-zinc-50")
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition " +
+              (copiedTestPrompt
+                ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/15 hover:text-white")
             }
           >
-            {copiedPrompt ? (
+            {copiedTestPrompt ? (
               <>
-                <CheckIcon className="h-3.5 w-3.5" />
+                <CheckIcon className="h-3 w-3" />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <ClipboardIcon className="h-3.5 w-3.5" />
-                <span>Copy prompt</span>
-                <kbd className="ml-0.5 hidden rounded border border-zinc-700 bg-zinc-950 px-1 text-[10px] text-zinc-400 sm:inline">
-                  C
-                </kbd>
+                <CopyIcon className="h-3 w-3" />
+                <span>Copy</span>
               </>
             )}
           </button>
         </div>
 
-        <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-[#1F1F23] bg-[#070709] p-3.5 font-mono text-xs leading-relaxed text-zinc-200 select-all sm:p-4 sm:text-[13px]">
+        <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-white/[0.07] bg-[#0A0A0C] p-3 font-mono text-[11px] leading-relaxed text-zinc-300 select-all">
           {pack.testPrompt}
         </pre>
       </div>
