@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "../types/pack";
 import { copyTextToClipboard } from "../utils/unlock";
 
 interface UnlockedViewProps {
   pack: Pack;
 }
+
+type SetupTab = "agent" | "cli";
 
 function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
@@ -56,38 +58,65 @@ function DownloadIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+function GitHubIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className={className}>
+      <path d="M8 0.5C3.86 0.5 0.5 3.86 0.5 8c0 3.31 2.15 6.12 5.13 7.11.38.07.51-.16.51-.36 0-.18-.01-.77-.01-1.4-2.09.45-2.53-.89-2.53-.89-.34-.87-.83-1.1-.83-1.1-.68-.46.05-.45.05-.45.75.05 1.15.77 1.15.77.67 1.15 1.76.82 2.19.63.07-.49.26-.82.48-1.01-1.67-.19-3.42-.83-3.42-3.71 0-.82.29-1.49.77-2.01-.08-.19-.33-.95.07-1.99 0 0 .63-.2 2.06.77a7.17 7.17 0 0 1 3.76 0c1.43-.97 2.06-.77 2.06-.77.4 1.04.15 1.8.07 1.99.48.52.77 1.19.77 2.01 0 2.89-1.76 3.52-3.43 3.71.27.23.51.69.51 1.39 0 1-.01 1.81-.01 2.06 0 .2.14.44.52.36A7.5 7.5 0 0 0 15.5 8c0-4.14-3.36-7.5-7.5-7.5Z" />
+    </svg>
+  );
+}
+
 function extractCommand(raw: string): string {
   const separator = raw.indexOf(": ");
   return separator === -1 ? raw.trim() : raw.slice(separator + 2).trim();
 }
 
 export function UnlockedView({ pack }: UnlockedViewProps) {
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const resolvedAgentPrompt = useMemo(() => {
+    const raw = pack.agentInstallPrompt ?? "";
+    if (!raw) return "";
+    return pack.repoUrl ? raw.replace(/\{\{repoUrl\}\}/g, pack.repoUrl) : raw;
+  }, [pack.agentInstallPrompt, pack.repoUrl]);
+
+  const [setupTab, setSetupTab] = useState<SetupTab>(
+    resolvedAgentPrompt ? "agent" : "cli"
+  );
+  const [copiedAgentPrompt, setCopiedAgentPrompt] = useState(false);
+  const [copiedTestPrompt, setCopiedTestPrompt] = useState(false);
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
-  const promptTimerRef = useRef<number | null>(null);
+
+  const agentTimerRef = useRef<number | null>(null);
+  const testTimerRef = useRef<number | null>(null);
   const stepTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (promptTimerRef.current !== null) {
-        window.clearTimeout(promptTimerRef.current);
-      }
-      if (stepTimerRef.current !== null) {
-        window.clearTimeout(stepTimerRef.current);
-      }
+      if (agentTimerRef.current !== null) window.clearTimeout(agentTimerRef.current);
+      if (testTimerRef.current !== null) window.clearTimeout(testTimerRef.current);
+      if (stepTimerRef.current !== null) window.clearTimeout(stepTimerRef.current);
     };
   }, []);
 
-  const handleCopyPrompt = useCallback(async () => {
+  const handleCopyAgentPrompt = useCallback(async () => {
+    if (!resolvedAgentPrompt) return;
+    const ok = await copyTextToClipboard(resolvedAgentPrompt);
+    if (!ok) return;
+    setCopiedAgentPrompt(true);
+    if (agentTimerRef.current !== null) window.clearTimeout(agentTimerRef.current);
+    agentTimerRef.current = window.setTimeout(() => {
+      setCopiedAgentPrompt(false);
+      agentTimerRef.current = null;
+    }, 2000);
+  }, [resolvedAgentPrompt]);
+
+  const handleCopyTestPrompt = useCallback(async () => {
     const ok = await copyTextToClipboard(pack.testPrompt);
     if (!ok) return;
-    setCopiedPrompt(true);
-    if (promptTimerRef.current !== null) {
-      window.clearTimeout(promptTimerRef.current);
-    }
-    promptTimerRef.current = window.setTimeout(() => {
-      setCopiedPrompt(false);
-      promptTimerRef.current = null;
+    setCopiedTestPrompt(true);
+    if (testTimerRef.current !== null) window.clearTimeout(testTimerRef.current);
+    testTimerRef.current = window.setTimeout(() => {
+      setCopiedTestPrompt(false);
+      testTimerRef.current = null;
     }, 2000);
   }, [pack.testPrompt]);
 
@@ -95,9 +124,7 @@ export function UnlockedView({ pack }: UnlockedViewProps) {
     const ok = await copyTextToClipboard(command);
     if (!ok) return;
     setCopiedStepIdx(index);
-    if (stepTimerRef.current !== null) {
-      window.clearTimeout(stepTimerRef.current);
-    }
+    if (stepTimerRef.current !== null) window.clearTimeout(stepTimerRef.current);
     stepTimerRef.current = window.setTimeout(() => {
       setCopiedStepIdx(null);
       stepTimerRef.current = null;
@@ -119,25 +146,47 @@ export function UnlockedView({ pack }: UnlockedViewProps) {
       }
       if (window.getSelection()?.toString()) return;
       event.preventDefault();
-      void handleCopyPrompt();
+      if (setupTab === "agent" && resolvedAgentPrompt) {
+        void handleCopyAgentPrompt();
+      } else {
+        void handleCopyTestPrompt();
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleCopyPrompt]);
+  }, [setupTab, resolvedAgentPrompt, handleCopyAgentPrompt, handleCopyTestPrompt]);
 
   const fileCount = pack.zipFileCount ?? pack.fileList.length;
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
           <CheckIcon className="h-3 w-3" />
           <span>Unlocked</span>
         </span>
-        <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
-          {fileCount} files · 0 deps
-        </span>
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+            {fileCount} files · 0 deps
+          </span>
+          {pack.repoUrl && (
+            <>
+              <span aria-hidden="true" className="text-zinc-700">
+                ·
+              </span>
+              <a
+                href={pack.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-zinc-400 transition hover:text-white"
+              >
+                <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Open source on GitHub &#8599;</span>
+              </a>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -170,64 +219,147 @@ export function UnlockedView({ pack }: UnlockedViewProps) {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <h3 className="text-xs font-medium text-zinc-400">Quick setup</h3>
-        <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0A0C]">
-          {pack.setupSteps.map((rawStep, index) => {
-            const command = extractCommand(rawStep);
-            const isCopied = copiedStepIdx === index;
-            return (
-              <li
-                key={rawStep}
-                className="flex items-center justify-between gap-2.5 px-3 py-2.5"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span className="shrink-0 font-mono text-[11px] text-zinc-600 tabular-nums">
-                    {index + 1}
-                  </span>
-                  <code className="block overflow-x-auto whitespace-nowrap font-mono text-[11px] text-zinc-200">
-                    {command}
-                  </code>
-                </div>
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-medium text-zinc-400">Quick setup</h3>
 
+          {resolvedAgentPrompt && (
+            <div
+              role="tablist"
+              aria-label="Setup method"
+              className="inline-flex items-center rounded-lg border border-white/[0.07] bg-[#0A0A0C] p-0.5 text-[11px]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={setupTab === "agent"}
+                onClick={() => setSetupTab("agent")}
+                className={
+                  "cursor-pointer rounded-md px-2.5 py-1 font-medium transition " +
+                  (setupTab === "agent"
+                    ? "bg-white/[0.1] text-white"
+                    : "text-zinc-500 hover:text-zinc-300")
+                }
+              >
+                Ask your agent
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={setupTab === "cli"}
+                onClick={() => setSetupTab("cli")}
+                className={
+                  "cursor-pointer rounded-md px-2.5 py-1 font-medium transition " +
+                  (setupTab === "cli"
+                    ? "bg-white/[0.1] text-white"
+                    : "text-zinc-500 hover:text-zinc-300")
+                }
+              >
+                Manual CLI
+              </button>
+            </div>
+          )}
+        </div>
+
+        {setupTab === "agent" && resolvedAgentPrompt ? (
+          <div className="space-y-2">
+            <p className="text-xs text-zinc-500">
+              Paste this into Claude Code, Cursor, Codex, or Hermes — your agent handles the rest.
+            </p>
+
+            <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0A0C]">
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
+                <span className="font-mono text-[11px] text-zinc-500">
+                  1-prompt installer
+                </span>
                 <button
                   type="button"
-                  onClick={() => void handleCopyStep(command, index)}
-                  aria-label={`Copy setup command ${index + 1}`}
-                  title={isCopied ? "Copied" : "Copy command"}
+                  onClick={() => void handleCopyAgentPrompt()}
                   className={
-                    "inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition " +
-                    (isCopied
-                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                      : "border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:border-white/15 hover:text-white")
+                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition " +
+                    (copiedAgentPrompt
+                      ? "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "bg-white text-zinc-950 hover:bg-zinc-200")
                   }
                 >
-                  {isCopied ? (
-                    <CheckIcon className="h-3.5 w-3.5" />
+                  {copiedAgentPrompt ? (
+                    <>
+                      <CheckIcon className="h-3 w-3" />
+                      <span>Copied</span>
+                    </>
                   ) : (
-                    <CopyIcon className="h-3.5 w-3.5" />
+                    <>
+                      <CopyIcon className="h-3 w-3" />
+                      <span>Copy prompt</span>
+                    </>
                   )}
                 </button>
-              </li>
-            );
-          })}
-        </ol>
+              </div>
+              <pre className="overflow-x-auto whitespace-pre-wrap p-3 font-mono text-[11px] leading-relaxed text-zinc-200 select-all">
+                {resolvedAgentPrompt}
+              </pre>
+            </div>
+          </div>
+        ) : (
+          <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0A0C]">
+            {pack.setupSteps.map((rawStep, index) => {
+              const command = extractCommand(rawStep);
+              const isCopied = copiedStepIdx === index;
+              return (
+                <li
+                  key={rawStep}
+                  className="flex items-center justify-between gap-2.5 px-3 py-2.5"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span className="shrink-0 font-mono text-[11px] text-zinc-600 tabular-nums">
+                      {index + 1}
+                    </span>
+                    <code className="block overflow-x-auto whitespace-nowrap font-mono text-[11px] text-zinc-200">
+                      {command}
+                    </code>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyStep(command, index)}
+                    aria-label={`Copy setup command ${index + 1}`}
+                    title={isCopied ? "Copied" : "Copy command"}
+                    className={
+                      "inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition " +
+                      (isCopied
+                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                        : "border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:border-white/15 hover:text-white")
+                    }
+                  >
+                    {isCopied ? (
+                      <CheckIcon className="h-3.5 w-3.5" />
+                    ) : (
+                      <CopyIcon className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-medium text-zinc-400">Test prompt</h3>
+          <h3 className="text-xs font-medium text-zinc-400">
+            Verify routing (optional test prompt)
+          </h3>
           <button
             type="button"
-            onClick={() => void handleCopyPrompt()}
+            onClick={() => void handleCopyTestPrompt()}
             className={
               "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition " +
-              (copiedPrompt
+              (copiedTestPrompt
                 ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
                 : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/15 hover:text-white")
             }
           >
-            {copiedPrompt ? (
+            {copiedTestPrompt ? (
               <>
                 <CheckIcon className="h-3 w-3" />
                 <span>Copied</span>

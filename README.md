@@ -55,6 +55,20 @@ Task ─► PreToolUse: context-guard.mjs ──(lockfile / >64KB / >200L blind 
 
 Requires **Node.js 18+**. Pure ESM, zero `npm install` required inside the kit.
 
+### Option A: Paste 1 Prompt Into Your Coding Agent
+
+Paste into Claude Code, Cursor, Codex, OpenCode, or Hermes:
+
+```text
+Install Token Saver Kit into this repository cleanly:
+1. If I already unzipped `token-saver-kit` locally, use that folder; otherwise clone `https://github.com/0xdierich/token-saver-hub` (depth 1) into `/tmp/token-saver-kit` and work from `/tmp/token-saver-kit/kits/token-saver-kit`.
+2. Run `node install.mjs --dry-run --target all --dir .` first and summarize the exact files it will add/update.
+3. Run `node install.mjs --target <claude|cursor|generic|all>` matching my active environment into the current repo (never overwrite an existing root AGENTS.md).
+4. Run `node scripts/test-kit.mjs` to verify 14/14 self-tests pass, clean up `/tmp/token-saver-kit` if cloned, and report what was installed plus the test summary.
+```
+
+### Option B: Manual CLI
+
 ```bash
 # 1. Preview every file the installer touches (writes nothing)
 node kits/token-saver-kit/install.mjs --dry-run --target all --dir /path/to/your-repo
@@ -90,4 +104,4 @@ This repository also ships the zero-backend Vite + React + Tailwind landing hub 
 
 ---
 
-MIT License · Built by [@0xdierich](https://x.com/0xdierich)
+[MIT License](LICENSE) · Built by [@0xdierich](https://x.com/0xdierich)
