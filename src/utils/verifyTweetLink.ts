@@ -2,113 +2,35 @@ export type PostUrlDiagnosis =
   | { ok: true }
   | { ok: false; code: "EMPTY" | "DOMAIN" | "HANDLE" | "PATH" | "POST_ID"; message: string };
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+const domain = /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)\//i;
+const path = /^([a-z0-9_]{1,15})(?:\/status\/(\d+)(?:\/(?:photo|video)\/\d+)?)?\/?(?:[?#]\S*)?$/i;
 
-function isWildcardPostId(postId: string): boolean {
-  const normalized = postId.trim();
-  return normalized === "" || normalized === "*";
-}
-
-function normalizeHandle(xHandle?: string): string {
-  return (xHandle ?? "").trim().replace(/^@/, "");
-}
-
-export function isValidPostUrl(
-  rawInput: string,
-  postId: string,
-  xHandle?: string
-): boolean {
-  const trimmed = rawInput.trim();
-  if (!trimmed) return false;
-
-  if (isWildcardPostId(postId)) {
-    const handle = normalizeHandle(xHandle);
-    if (!handle) return false;
-    const escapedHandle = escapeRegExp(handle);
-    const pattern = new RegExp(
-      `^(?:https?:\\/\\/)?(?:(?:www|mobile)\\.)?(?:x\\.com|twitter\\.com)\\/${escapedHandle}(?:\\/status\\/\\d+(?:\\/(?:photo|video)\\/\\d+)?)?(?:\\/?(?:[?#].*)?)?$`,
-      "i"
-    );
-    return pattern.test(trimmed);
+export function diagnosePostUrl(rawInput: string, postId: string, xHandle = ""): PostUrlDiagnosis {
+  const url = rawInput.trim();
+  if (!url) return { ok: false, code: "EMPTY", message: "Paste a link to continue." };
+  if (!domain.test(url)) {
+    return { ok: false, code: "DOMAIN", message: "Use an x.com or twitter.com link." };
   }
 
-  const escapedId = escapeRegExp(postId.trim());
-  const pattern = new RegExp(
-    `^(?:https?:\\/\\/)?(?:(?:www|mobile)\\.)?(?:x\\.com|twitter\\.com)\\/[^/?#]+\\/status\\/${escapedId}(?:\\/(?:photo|video)\\/\\d+)?(?:\\/?(?:[?#].*)?)?$`,
-    "i"
-  );
-  return pattern.test(trimmed);
+  const id = postId.trim();
+  const fixed = id !== "" && id !== "*";
+  const match = url.replace(domain, "").match(path);
+  if (!match || (fixed && !match[2])) {
+    return { ok: false, code: "PATH", message: fixed ? "Copy the link from the specified post." : "Use a profile or post link, not another X page." };
+  }
+  if (fixed) {
+    return match[2] === id
+      ? { ok: true }
+      : { ok: false, code: "POST_ID", message: "That’s a different post. Copy the linked post above." };
+  }
+  const handle = xHandle.trim().replace(/^@/, "");
+  return match[1].toLowerCase() === handle.toLowerCase()
+    ? { ok: true }
+    : { ok: false, code: "HANDLE", message: `Use a link from @${handle}.` };
+}
+
+export function isValidPostUrl(rawInput: string, postId: string, xHandle?: string): boolean {
+  return diagnosePostUrl(rawInput, postId, xHandle).ok;
 }
 
 export const verifyTweetLink = isValidPostUrl;
-
-export function diagnosePostUrl(
-  rawInput: string,
-  postId: string,
-  xHandle?: string
-): PostUrlDiagnosis {
-  const trimmed = rawInput.trim();
-  const handle = normalizeHandle(xHandle);
-
-  if (isWildcardPostId(postId)) {
-    const handleMessage = handle
-      ? `Paste an x.com link from @${handle} to continue.`
-      : "Paste a valid x.com link to continue.";
-
-    if (!trimmed) {
-      return { ok: false, code: "EMPTY", message: handleMessage };
-    }
-
-    const domainPattern =
-      /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)(?:\/|$)/i;
-    if (!domainPattern.test(trimmed)) {
-      return { ok: false, code: "DOMAIN", message: handleMessage };
-    }
-
-    if (!isValidPostUrl(trimmed, postId, handle)) {
-      return { ok: false, code: "HANDLE", message: handleMessage };
-    }
-
-    return { ok: true };
-  }
-
-  if (!trimmed) {
-    return {
-      ok: false,
-      code: "EMPTY",
-      message: "Paste the X post link to continue."
-    };
-  }
-
-  const domainPattern =
-    /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)(?:\/|$)/i;
-  if (!domainPattern.test(trimmed)) {
-    return {
-      ok: false,
-      code: "DOMAIN",
-      message: "Paste a valid x.com or twitter.com post link."
-    };
-  }
-
-  const statusPattern =
-    /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)\/[^/?#]+\/status\/(\d+)(?:\/(?:photo|video)\/\d+)?(?:\/?(?:[?#].*)?)?$/i;
-  if (!statusPattern.test(trimmed)) {
-    return {
-      ok: false,
-      code: "PATH",
-      message: "That link isn't a post URL — use Share → Copy link on the post."
-    };
-  }
-
-  if (!isValidPostUrl(trimmed, postId, handle)) {
-    return {
-      ok: false,
-      code: "POST_ID",
-      message: "That link doesn't match the target X post — use Share → Copy link on the post."
-    };
-  }
-
-  return { ok: true };
-}

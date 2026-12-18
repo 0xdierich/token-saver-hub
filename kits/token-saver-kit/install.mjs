@@ -7,15 +7,15 @@ const KIT_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const VALID_TARGETS = new Set(["claude", "cursor", "generic", "all"]);
 
 const CURSOR_ALWAYS_APPLY_MDC = `---
-description: 3-tier model routing, 2-strike escalation, and cache-aware context discipline
+description: Keep file reads and test output focused
 alwaysApply: true
 ---
 
-Follow 3-tier model routing: use cheap/fast models for exploration, grep, logs, docs, and boilerplate; mid-tier models for scoped features once targets are locked; frontier reasoning models strictly for initial architecture or after 2 distinct failed fix attempts on the same bug (2-strike rule).
+Search first. Read a short range around each match rather than loading an entire file over 200 lines. Skip generated files and lockfiles unless the task needs them.
 
-Never blind-read files >200 lines — grep for symbols first and read bounded line ranges. Skip lockfiles, node_modules, dist, build, and minified assets. Compress verbose test/build output with \`node .token-saver/scripts/run-lean.mjs -- <cmd>\`.
+Run noisy checks through \`node .token-saver/scripts/run-lean.mjs -- <command>\`. Report the first relevant failure and the exit status.
 
-Preserve warm prompt caches mid-task; flush to a <40-line \`state.md\` only at task boundaries, before Tier 3 escalation, or past ~60k tokens.
+If two different fixes fail, stop editing. Summarize the evidence and ask for a review. See \`.token-saver/routing-rules.md\` for examples.
 `;
 
 function printUsage() {
@@ -49,7 +49,11 @@ function parseArgs(argv) {
       continue;
     }
     if (arg === "--dir") {
-      dir = argv[i + 1] ?? "";
+      if (!argv[i + 1] || argv[i + 1].startsWith("-")) {
+        process.stderr.write("[install] --dir requires a path (use --dir=PATH for a leading dash)\n");
+        process.exit(2);
+      }
+      dir = argv[i + 1];
       i += 1;
       continue;
     }
@@ -69,7 +73,7 @@ function parseArgs(argv) {
     process.exit(2);
   }
 
-  if (!dir) {
+  if (!dir.trim()) {
     process.stderr.write("[install] --dir requires a non-empty path\n");
     process.exit(2);
   }
@@ -84,12 +88,15 @@ function stripFrontmatter(markdown) {
 
 function createPlanner(rootDir, dryRun) {
   const actions = [];
+  const writes = [];
   const rel = (p) => path.relative(rootDir, p) || ".";
 
-  function ensureDir(dirPath) {
-    if (!dryRun) {
-      mkdirSync(dirPath, { recursive: true });
-    }
+  function planWrite(destPath, verb, write) {
+    actions.push(`[${dryRun ? "would " : ""}${verb}] ${rel(destPath)}`);
+    writes.push(() => {
+      mkdirSync(path.dirname(destPath), { recursive: true });
+      write();
+    });
   }
 
   function copyAsset(
@@ -104,24 +111,19 @@ function createPlanner(rootDir, dryRun) {
       return;
     }
 
-    actions.push(`[${dryRun ? "would " : ""}${exists ? "update" : "create"}] ${rel(destPath)}`);
-    if (!dryRun) {
-      ensureDir(path.dirname(destPath));
+    if (!existsSync(srcPath)) throw new Error(`Missing kit file: ${srcRel}`);
+    planWrite(destPath, exists ? "update" : "create", () => {
       copyFileSync(srcPath, destPath);
       if (executable && process.platform !== "win32") {
         chmodSync(destPath, 0o755);
       }
-    }
+    });
   }
 
   function writeText(destPath, content, labelOverride) {
     const exists = existsSync(destPath);
     const verb = labelOverride ?? (exists ? "update" : "create");
-    actions.push(`[${dryRun ? "would " : ""}${verb}] ${rel(destPath)}`);
-    if (!dryRun) {
-      ensureDir(path.dirname(destPath));
-      writeFileSync(destPath, content, "utf8");
-    }
+    planWrite(destPath, verb, () => writeFileSync(destPath, content, "utf8"));
   }
 
   function mergeClaudeSettings(settingsPath) {
@@ -138,23 +140,27 @@ function createPlanner(rootDir, dryRun) {
       }
     }
 
-    if (!settings.hooks || typeof settings.hooks !== "object") {
-      settings.hooks = {};
+    const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    if (!isObject(settings) || ("hooks" in settings && !isObject(settings.hooks))) {
+      throw new Error(`Expected ${settingsPath} and its hooks field to be JSON objects`);
     }
-    if (!Array.isArray(settings.hooks.PreToolUse)) {
-      settings.hooks.PreToolUse = [];
+    settings.hooks ??= {};
+    if ("PreToolUse" in settings.hooks && !Array.isArray(settings.hooks.PreToolUse)) {
+      throw new Error(`Expected hooks.PreToolUse in ${settingsPath} to be an array`);
     }
+    settings.hooks.PreToolUse ??= [];
 
     const guardCommand = 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/context-guard.mjs"';
-    const alreadyRegistered = settings.hooks.PreToolUse.some(
-      (entry) =>
-        Array.isArray(entry?.hooks) &&
-        entry.hooks.some(
-          (h) => typeof h?.command === "string" && h.command.includes("context-guard.mjs")
-        )
+    const missingTools = ["Read", "Bash"].filter(
+      (tool) => !settings.hooks.PreToolUse.some(
+        (entry) =>
+          (!entry?.matcher || entry.matcher === "*" || String(entry.matcher).split("|").includes(tool)) &&
+          Array.isArray(entry?.hooks) &&
+          entry.hooks.some((h) => h?.type === "command" && h.command === guardCommand)
+      )
     );
 
-    if (alreadyRegistered) {
+    if (!missingTools.length) {
       actions.push(
         `[skip] ${rel(settingsPath)} (context-guard.mjs PreToolUse hook already registered)`
       );
@@ -162,7 +168,7 @@ function createPlanner(rootDir, dryRun) {
     }
 
     settings.hooks.PreToolUse.push({
-      matcher: "Read|Bash",
+      matcher: missingTools.join("|"),
       hooks: [
         {
           type: "command",
@@ -187,7 +193,11 @@ function createPlanner(rootDir, dryRun) {
     writeText(filePath, updated, exists ? "append" : "create");
   }
 
-  return { actions, copyAsset, writeText, mergeClaudeSettings, ensureLineInFile };
+  function apply() {
+    if (!dryRun) for (const write of writes) write();
+  }
+
+  return { actions, apply, copyAsset, writeText, mergeClaudeSettings, ensureLineInFile };
 }
 
 function main() {
@@ -267,6 +277,7 @@ function main() {
     planner.ensureLineInFile(path.join(gitInfoDir, "exclude"), "state.md", "state.md");
   }
 
+  planner.apply();
   const header = dryRun
     ? `[install] Dry run (target=${target}, dir=${dir}) — no files written:`
     : `[install] Installed Token Saver Kit (target=${target}, dir=${dir}):`;
@@ -276,4 +287,9 @@ function main() {
   }
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  process.stderr.write(`[install] ${err.message}\n`);
+  process.exitCode = 1;
+}

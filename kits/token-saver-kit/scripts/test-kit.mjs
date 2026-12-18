@@ -51,6 +51,15 @@ function runGuard(payload) {
   });
 }
 
+function runCli(script, args, options = {}) {
+  return spawnSync(process.execPath, [script, ...args], {
+    cwd: tmpDir,
+    encoding: "utf8",
+    env: { ...process.env, TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir },
+    ...options
+  });
+}
+
 try {
   runTest("0. AGENTS.md stays strictly <= 55 lines", () => {
     const raw = readFileSync(path.join(KIT_ROOT, "AGENTS.md"), "utf8");
@@ -473,6 +482,121 @@ try {
       !existsSync(path.join(cursorOnlyDir, ".claude", "commands")),
       "--target cursor must not create .claude/commands"
     );
+  });
+
+  runTest("14. install refuses a missing --dir value or invalid settings before writing", () => {
+    const badDir = runCli(INSTALL_PATH, ["--dir", "--dry-run"]);
+    assert.equal(badDir.status, 2);
+    assert.ok(!existsSync(path.join(tmpDir, "--dry-run")));
+    const repo = path.join(tmpDir, "invalid-settings");
+    mkdirSync(path.join(repo, ".claude"), { recursive: true });
+    const settings = path.join(repo, ".claude", "settings.json");
+    for (const raw of ["{", "[]", '{"hooks":{"PreToolUse":{"custom":true}}}']) {
+      writeFileSync(settings, raw);
+      const res = runCli(INSTALL_PATH, ["--dir", repo]);
+      assert.equal(res.status, 1);
+      assert.match(res.stderr, /settings\.json/);
+      assert.equal(readFileSync(settings, "utf8"), raw);
+      assert.deepEqual(readdirSync(repo), [".claude"]);
+    }
+  });
+
+  runTest("15. install preserves root rules and unrelated hooks with the same filename", () => {
+    const repo = path.join(tmpDir, "existing-rules");
+    mkdirSync(path.join(repo, ".claude"), { recursive: true });
+    const settings = path.join(repo, ".claude", "settings.json");
+    const existing = { matcher: "Write", hooks: [{ type: "command", command: "node context-guard.mjs" }] };
+    writeFileSync(settings, JSON.stringify({ hooks: { PreToolUse: [existing] } }));
+    writeFileSync(path.join(repo, "AGENTS.md"), "Keep this");
+    const res = runCli(INSTALL_PATH, ["--dir", repo, "--target", "claude"]);
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(readFileSync(path.join(repo, "AGENTS.md"), "utf8"), "Keep this");
+    const entries = JSON.parse(readFileSync(settings, "utf8")).hooks.PreToolUse;
+    assert.deepEqual(entries[0], existing);
+    assert.equal(entries[1].matcher, "Read|Bash");
+  });
+
+  runTest("16. context-guard applies path and blind-read checks to direct shell reads", () => {
+    for (const command of ['cat "dist/app.js"', "cat src.ts bun.lock", "head uv.lock", "cat big-module.ts"]) {
+      const res = runGuard({ cwd: tmpDir, tool_name: "Bash", tool_input: { command } });
+      assert.equal(res.status, 2, command);
+    }
+    const bounded = runGuard({ cwd: tmpDir, tool_name: "Bash", tool_input: { command: "head -n 5 big-module.ts" } });
+    assert.equal(bounded.status, 0, bounded.stderr);
+    const output = runGuard({ cwd: tmpDir, tool_name: "Bash", tool_input: { command: "cat > dist/app.js" } });
+    assert.equal(output.status, 0, output.stderr);
+    for (const limit of [true, 0.5]) {
+      assert.equal(runGuard({ tool_name: "Read", tool_input: { file_path: bigFile, limit } }).status, 2);
+    }
+  });
+
+  runTest("17. run-lean respects small budgets, retains CRLF diagnostics and preserves raw logs", () => {
+    const args = ["--max-lines", "10", "--", process.execPath, "-e"];
+    const ok = runCli(RUN_LEAN_PATH, [...args, "for(let i=0;i<20;i++) console.log(i)"]);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(ok.stdout.trim().split("\n").length, 10);
+    const raw = "FAIL windows test\r\nExpected 2\r\n";
+    const fail = runCli(RUN_LEAN_PATH, [...args, `process.stdout.write(${JSON.stringify(raw)});process.exitCode=31`]);
+    assert.equal(fail.status, 31);
+    assert.match(fail.stdout, /^FAIL windows test\nExpected 2$/m);
+    const log = fail.stdout.match(/Full log \(2 lines\): (.+)/);
+    assert.ok(log, fail.stdout);
+    assert.equal(readFileSync(log[1], "utf8"), raw);
+    assert.equal(runCli(RUN_LEAN_PATH, ["--max-lines=10x", "--", "echo"]).status, 2);
+  });
+
+  runTest("18. run-lean reports an unwritable log location without changing the exit code", () => {
+    const env = { ...process.env, TMPDIR: bigFile, TEMP: bigFile, TMP: bigFile };
+    const res = runCli(RUN_LEAN_PATH, ["--", process.execPath, "-e", "process.exit(7)"], { env });
+    assert.equal(res.status, 7);
+    assert.match(res.stdout, /Full log not saved/);
+  });
+
+  runTest("19. audit does not assign rates to unknown IDs or report incomplete totals as spend", () => {
+    const fixture = path.join(tmpDir, "unpriced.jsonl");
+    const records = ["openrouter/anthropic/claude-sonnet-5.5", "custom-sonnet-v2", "qwen3-coder:30b", undefined]
+      .map((model) => JSON.stringify({ model, usage: { input_tokens: 1000 } }));
+    writeFileSync(fixture, records.join("\n"));
+    const res = runCli(AUDIT_PATH, [fixture, "--json"]);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.totals.calls, 4);
+    assert.equal(report.estimatedCostUsd, null);
+    assert.deepEqual(report.byModel.map((m) => m.estimatedCostUsd), [0.002, null, null, null]);
+    const text = runCli(AUDIT_PATH, [fixture]);
+    assert.match(text.stdout, /Estimated Cost\s*: unavailable/);
+    assert.match(text.stdout, /custom-sonnet-v2: .*unavailable/);
+  });
+
+  runTest("20. audit counts inclusive prompt caches once across Chat and Responses usage", () => {
+    const fixture = path.join(tmpDir, "inclusive.jsonl");
+    writeFileSync(fixture, [
+      { usage: { prompt_tokens: 1000, prompt_tokens_details: { cached_tokens: 400, cache_write_tokens: 300 } } },
+      { usage: { input_tokens: 1000, input_tokens_details: { cached_tokens: 800 } } }
+    ].map((r) => JSON.stringify(r)).join("\n"));
+    const res = runCli(AUDIT_PATH, [fixture, "--json"]);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.totals.inputTokens, 500);
+    assert.equal(report.totals.cacheWriteTokens, 300);
+    assert.equal(report.totals.cacheReadTokens, 1200);
+    assert.equal(report.cacheHitRatePct, 60);
+  });
+
+  runTest("21. audit flags unusable data and rejects invalid recent counts", () => {
+    const fixture = path.join(tmpDir, "unusable.jsonl");
+    writeFileSync(fixture, 'null\nbroken\n{"usage":{"input_tokens":-10,"output_tokens":100}}\n');
+    const res = runCli(AUDIT_PATH, [fixture, "--json"]);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.totals.calls, 0);
+    assert.equal(report.estimatedCostUsd, null);
+    assert.equal(report.cacheHitRatePct, null);
+    assert.match(report.recommendations.join("\n"), /No usable token usage/);
+    assert.equal(runCli(AUDIT_PATH, ["--claude-recent=0"]).status, 2);
+    const missing = runCli(AUDIT_PATH, ["missing.jsonl", "--json"]);
+    assert.equal(missing.status, 1);
+    assert.match(JSON.parse(missing.stdout).error, /File not found/);
   });
 } finally {
   rmSync(tmpDir, { recursive: true, force: true });

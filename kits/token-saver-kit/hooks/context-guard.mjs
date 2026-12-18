@@ -8,8 +8,8 @@ if (process.env.TOKEN_SAVER_GUARD_OFF === "1") {
 }
 
 const MAX_READ_LINES = (() => {
-  const raw = Number.parseInt(process.env.TOKEN_SAVER_MAX_READ_LINES ?? "200", 10);
-  return Number.isFinite(raw) && raw > 0 ? raw : 200;
+  const raw = Number(process.env.TOKEN_SAVER_MAX_READ_LINES);
+  return Number.isSafeInteger(raw) && raw > 0 ? raw : 200;
 })();
 
 const MAX_BLIND_BYTES = 65536; // 64 KB hard ceiling before readFileSync
@@ -18,16 +18,16 @@ const LOCKFILES = new Set([
   "package-lock.json",
   "pnpm-lock.yaml",
   "yarn.lock",
-  "Cargo.lock",
+  "cargo.lock",
   "poetry.lock",
+  "uv.lock",
   "go.sum",
+  "bun.lock",
   "bun.lockb"
 ]);
 
 const BLOCKED_DIR_RE = /(^|\/)(node_modules|dist|build|\.next|\.venv|target|coverage)(\/|$)/i;
-const MINIFIED_OR_MAP_RE = /\.(min\.(js|css)|map)$/i;
-const LOCKFILE_NAMES_RE =
-  /(?:^|[\s/"'\\])(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|poetry\.lock|go\.sum|bun\.lockb)(?:$|[\s"'`;|&])/i;
+const MINIFIED_OR_MAP_RE = /\.(min\.[^.]+|map)$/i;
 
 async function readStdin() {
   const chunks = [];
@@ -95,7 +95,7 @@ function checkDuplicateRead(resolvedPath, displayPath, offset, limit, mtimeMs, s
         limit: normLimit,
         mtimeMs
       }) + "\n",
-      "utf8"
+      { encoding: "utf8", mode: 0o600 }
     );
   } catch {
     // Non-fatal if tmpdir is unwritable
@@ -112,12 +112,7 @@ function checkDuplicateRead(resolvedPath, displayPath, offset, limit, mtimeMs, s
   }
 }
 
-function handleRead(toolInput, payload) {
-  const filePath = toolInput?.file_path ?? toolInput?.path;
-  if (typeof filePath !== "string" || !filePath.trim()) {
-    process.exit(0);
-  }
-
+function checkPath(filePath, payload) {
   const baseCwd =
     typeof payload?.cwd === "string" && payload.cwd.trim() ? payload.cwd : process.cwd();
   const resolvedCwd = path.resolve(baseCwd);
@@ -125,7 +120,7 @@ function handleRead(toolInput, payload) {
   const normalized = filePath.replace(/\\/g, "/");
   const baseName = path.posix.basename(normalized);
 
-  if (LOCKFILES.has(baseName)) {
+  if (LOCKFILES.has(baseName.toLowerCase())) {
     block(
       `Reading lockfile "${baseName}" wastes thousands of tokens. Inspect package.json/Cargo.toml/pyproject.toml or grep specific entries instead.`
     );
@@ -147,23 +142,28 @@ function handleRead(toolInput, payload) {
       `Reading minified or source-map file "${baseName}" is blocked. Inspect the unminified source file instead.`
     );
   }
+  return resolvedFile;
+}
+
+function handleRead(toolInput, payload, fromCat = false) {
+  const filePath = toolInput?.file_path ?? toolInput?.path;
+  if (typeof filePath !== "string" || !filePath.trim()) return;
+  const resolvedFile = checkPath(filePath, payload);
 
   let st;
   try {
     st = statSync(resolvedFile);
   } catch {
-    process.exit(0);
+    return;
   }
 
-  if (!st.isFile()) {
-    process.exit(0);
-  }
+  if (!st.isFile()) return;
 
   const hasOffset = toolInput.offset !== undefined && toolInput.offset !== null;
   const hasLimit = toolInput.limit !== undefined && toolInput.limit !== null;
-  const offsetNum = hasOffset ? Number(toolInput.offset) : null;
-  const limitNum = hasLimit ? Number(toolInput.limit) : null;
-  const validBoundedLimit = hasLimit && Number.isFinite(limitNum) && limitNum > 0 && limitNum <= MAX_READ_LINES;
+  const offsetNum = toolInput.offset;
+  const limitNum = toolInput.limit;
+  const validBoundedLimit = Number.isSafeInteger(limitNum) && limitNum > 0 && limitNum <= MAX_READ_LINES;
 
   if (st.size > MAX_BLIND_BYTES && !validBoundedLimit) {
     block(
@@ -171,24 +171,24 @@ function handleRead(toolInput, payload) {
     );
   }
 
-  if (st.size <= MAX_BLIND_BYTES) {
+  if (!validBoundedLimit) {
     let lines = 0;
     try {
       lines = countLines(resolvedFile);
     } catch {
-      process.exit(0);
+      return;
     }
 
     if (lines > MAX_READ_LINES) {
-      if (hasLimit && !validBoundedLimit) {
+      if (hasLimit) {
         block(
-          `${filePath} has ${lines} lines and requested limit=${toolInput.limit} exceeds max ${MAX_READ_LINES}. Call Read with an explicit limit <= ${MAX_READ_LINES}.`
+          `${filePath} has ${lines} lines. Call Read with a positive integer limit <= ${MAX_READ_LINES}.`
         );
       }
 
       if (!hasLimit) {
         const remainingFromOffset =
-          hasOffset && Number.isFinite(offsetNum) && offsetNum >= 1
+          hasOffset && Number.isSafeInteger(offsetNum) && offsetNum >= 1
             ? Math.max(0, lines - offsetNum + 1)
             : Number.POSITIVE_INFINITY;
         const nearEof = remainingFromOffset <= MAX_READ_LINES;
@@ -208,6 +208,7 @@ function handleRead(toolInput, payload) {
     }
   }
 
+  if (fromCat) return;
   checkDuplicateRead(
     resolvedFile,
     filePath,
@@ -216,10 +217,9 @@ function handleRead(toolInput, payload) {
     st.mtimeMs,
     getSessionKey(payload)
   );
-  process.exit(0);
 }
 
-function handleBash(toolInput) {
+function handleBash(toolInput, payload) {
   const command = toolInput?.command;
   if (typeof command !== "string" || !command.trim()) {
     process.exit(0);
@@ -230,16 +230,15 @@ function handleBash(toolInput) {
     const seg = rawSegment.trim();
     if (!seg) continue;
 
-    if (/^(?:cat|head|tail)\b/.test(seg) && LOCKFILE_NAMES_RE.test(seg)) {
-      block(
-        `Reading a lockfile with cat/head/tail is blocked ("${seg.slice(0, 80)}"). Use rg to inspect specific entries or read the manifest instead.`
-      );
-    }
-
-    if (/^cat\b/.test(seg) && /\.(min\.(js|css)|map)(?:$|[\s"'`])/.test(seg)) {
-      block(
-        `Raw cat on minified or source-map files is blocked ("${seg.slice(0, 80)}").`
-      );
+    const reader = seg.match(/^(?:\/(?:usr\/)?bin\/)?(cat|head|tail)(?=\s|<|$)/);
+    if (reader) {
+      const args = seg.slice(reader[0].length).match(/(?:>>?\s*)?(?:"[^"]*"|'[^']*'|[^\s<>]+)/g) ?? [];
+      for (const arg of args) {
+        if (arg.startsWith("-") || arg.startsWith(">")) continue;
+        const filePath = arg.replace(/^["']|["']$/g, "");
+        if (reader[1] === "cat") handleRead({ file_path: filePath }, payload, true);
+        else checkPath(filePath, payload);
+      }
     }
 
     if (/^find\s+\.(?:$|\s)/.test(seg)) {
@@ -283,7 +282,7 @@ async function main() {
   if (toolName === "Read") {
     handleRead(toolInput, payload);
   } else if (toolName === "Bash") {
-    handleBash(toolInput);
+    handleBash(toolInput, payload);
   } else {
     process.exit(0);
   }

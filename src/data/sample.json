@@ -1,0 +1,12 @@
+{
+  "rawLines": 300,
+  "shownLines": 7,
+  "body": [
+    "ok 296",
+    "FAIL cart.test.js:42",
+    "Expected: 24",
+    "Received: 29",
+    "1 failed, 296 passed"
+  ],
+  "exit": 1
+}
