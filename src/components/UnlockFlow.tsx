@@ -74,7 +74,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
 
   const validateAndAdvance = useCallback(
     (candidate: string) => {
-      const diagnosis = diagnosePostUrl(candidate, pack.postId);
+      const diagnosis = diagnosePostUrl(candidate, pack.postId, pack.xHandle);
       if (!diagnosis.ok) {
         setValidationError(diagnosis.message);
         return;
@@ -84,7 +84,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
       setClipboardHint(null);
       setStep(2);
     },
-    [pack.postId]
+    [pack.postId, pack.xHandle]
   );
 
   useEffect(() => {
@@ -256,7 +256,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
                 Paste the X post link
               </h2>
               <p className="text-[13px] text-zinc-400">
-                Copy the share link from the post to unlock.
+                Copy the share link from @{pack.xHandle}&apos;s X post to unlock.
               </p>
             </div>
 
@@ -274,7 +274,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: UnlockFlowProps) {
                     if (validationError) setValidationError(null);
                     if (clipboardHint) setClipboardHint(null);
                   }}
-                  placeholder="https://x.com/0xdierich/status/..."
+                  placeholder={`https://x.com/${pack.xHandle}/status/...`}
                   aria-label="X post URL"
                   aria-invalid={validationError ? "true" : "false"}
                   className={
