@@ -116,13 +116,17 @@ try {
     assert.equal(res.stderr.trim(), "", `Expected no warning on first read, got: ${res.stderr}`);
   });
 
-  runTest("4. context-guard warns NOTE: on duplicate unchanged ranged Read (exit 0)", () => {
+  runTest("4. context-guard returns structured JSON warning on duplicate unchanged ranged Read (exit 0)", () => {
     const res = runGuard({
       tool_name: "Read",
       tool_input: { file_path: bigFile, offset: 1, limit: 50 }
     });
     assert.equal(res.status, 0, `Expected exit 0, got ${res.status}`);
-    assert.match(res.stderr, /NOTE:/, `Expected NOTE: duplicate warning, got: ${res.stderr}`);
+    assert.equal(res.stderr.trim(), "", `Expected empty stderr, got: ${res.stderr}`);
+    const out = JSON.parse(res.stdout);
+    assert.match(out.systemMessage, /NOTE: duplicate unchanged Read/);
+    assert.equal(out.hookSpecificOutput?.hookEventName, "PreToolUse");
+    assert.match(out.hookSpecificOutput?.additionalContext ?? "", /NOTE: duplicate unchanged Read/);
   });
 
   runTest("5. run-lean compresses 300-line failure to <= 65 lines and preserves exit code", () => {
@@ -316,7 +320,9 @@ try {
       tool_input: { file_path: bigFile, offset: 51, limit: 40 }
     });
     assert.equal(second.status, 0, `Second session_id read failed: ${second.stderr}`);
-    assert.match(second.stderr, /NOTE:/, `Expected duplicate NOTE: for same session_id, got: ${second.stderr}`);
+    assert.equal(second.stderr.trim(), "", `Expected empty stderr, got: ${second.stderr}`);
+    const out = JSON.parse(second.stdout);
+    assert.match(out.hookSpecificOutput?.additionalContext ?? "", /NOTE: duplicate unchanged Read/);
   });
 
   runTest("10. [regression] context-guard resolves blocked dirs relative to payload.cwd", () => {
@@ -597,6 +603,36 @@ try {
     const missing = runCli(AUDIT_PATH, ["missing.jsonl", "--json"]);
     assert.equal(missing.status, 1);
     assert.match(JSON.parse(missing.stdout).error, /File not found/);
+  });
+
+  runTest("22. audit prefix-matches dated Anthropic/OpenAI IDs and supports --rates=FILE", () => {
+    const fixture = path.join(tmpDir, "dated-models.jsonl");
+    writeFileSync(fixture, [
+      { message: { id: "d1", model: "claude-sonnet-4-5-20250929", usage: { input_tokens: 1000000, output_tokens: 0 } } },
+      { message: { id: "d2", model: "claude-opus-4-6", usage: { input_tokens: 1000000, output_tokens: 0 } } },
+      { id: "d3", model: "gpt-4o-mini-2024-07-18", usage: { prompt_tokens: 1000000, completion_tokens: 0 } }
+    ].map((r) => JSON.stringify(r)).join("\n") + "\n");
+    const res = runCli(AUDIT_PATH, [fixture, "--json"]);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.estimatedCostUsd, 8.15);
+    const ratesFile = path.join(tmpDir, "eq-rates.json");
+    writeFileSync(ratesFile, JSON.stringify({
+      "claude-sonnet-4-5-20250929": { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
+      "claude-opus-4-6": { input: 2, output: 4, cacheRead: 0, cacheWrite: 0 },
+      "gpt-4o-mini-2024-07-18": { input: 0.5, output: 1, cacheRead: 0, cacheWrite: 0 }
+    }));
+    const eqRes = runCli(AUDIT_PATH, [fixture, `--rates=${ratesFile}`, "--json"]);
+    assert.equal(eqRes.status, 0, eqRes.stderr);
+    assert.equal(JSON.parse(eqRes.stdout).estimatedCostUsd, 3.5);
+  });
+
+  runTest("23. install exits with error when --dir target directory does not exist", () => {
+    const ghostDir = path.join(tmpDir, "does-not-exist-yet");
+    const res = runCli(INSTALL_PATH, ["--target", "claude", "--dir", ghostDir]);
+    assert.equal(res.status, 2, `Expected exit 2 for missing --dir, got ${res.status}`);
+    assert.match(res.stderr, /Target directory does not exist/);
+    assert.ok(!existsSync(ghostDir), "Missing --dir must not be created");
   });
 } finally {
   rmSync(tmpDir, { recursive: true, force: true });

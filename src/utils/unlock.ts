@@ -30,9 +30,6 @@ export function writeUnlockState(packId: string, unlocked: boolean): void {
   }
 }
 
-export function getFollowIntentUrl(xHandle: string): string {
-  return `https://x.com/intent/follow?screen_name=${encodeURIComponent(xHandle)}`;
-}
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   if (navigator.clipboard?.writeText) {

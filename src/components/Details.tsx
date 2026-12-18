@@ -30,7 +30,7 @@ export function Details({ view, pack, onClose }: { view: View; pack: Pack; onClo
                 <summary>{item.name} <Icon name="plus" /></summary>
                 <p className="hint">{item.description}</p>
                 <a className="inline-link font-mono text-xs mb-4" target="_blank" rel="noreferrer"
-                  href={`${pack.repoUrl}/blob/main/kits/${pack.slug}/${item.path}`}>
+                  href={`${pack.repoUrl}/${item.path.endsWith("/") ? "tree" : "blob"}/main/kits/${pack.slug}/${item.path.replace(/\/$/, "")}`}>
                   {item.path} <Icon name="external" size={13} />
                 </a>
               </details>

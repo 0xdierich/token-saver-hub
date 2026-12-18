@@ -5,6 +5,9 @@ description: Use when exploring a large codebase, triaging noisy test output or 
 
 # Context diet
 
+> Standalone install: save as `.claude/skills/context-diet/SKILL.md` (Claude Code), `.agents/skills/context-diet/SKILL.md` (generic agents), or `.cursor/rules/context-diet.mdc` (Cursor).
+> For the full kit (log filter, read guard hook, and agents), extract `token-saver-kit.zip` outside your project and run `install.mjs`.
+
 ## Find the code before reading the file
 
 1. Search for a specific symbol or error, for example `rg -n 'parseDate' src tests`. Use the client's search tool if `rg` is unavailable.
