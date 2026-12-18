@@ -1,1280 +1,186 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Token Saver Kit — 2-Page Field Reference (DOC-TSK-03)</title>
+  <meta charset="utf-8">
+  <title>Token Saver Kit — Routing cheat sheet</title>
   <style>
-    @page {
-      size: A4 portrait;
-      margin: 0;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    @page { size: A4; margin: 0; }
     :root {
-      --paper: #FAF9F6;
-      --cell: #FFFFFF;
-      --tint: #F3F2EE;
-      --ink: #111113;
-      --ink-2: #52525B;
-      --ink-3: #71717A;
-      --rule: #D4D4D8;
-      --rule-strong: #111113;
-      --orange: #D9381E;
-      --orange-bg: #FDF2F0;
-      --teal: #0F766E;
-      --teal-bg: #EFFAF8;
-      --sans: "Inter", "Liberation Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-      --mono: "Fira Code", "Liberation Mono", "DejaVu Sans Mono", ui-monospace, monospace;
-    }
-
-    html, body {
-      width: 210mm;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: var(--sans);
-      font-variant-ligatures: none;
-      -webkit-font-smoothing: antialiased;
+      --navy: #141832;
+      --muted: #464d66;
+      --accent: #a9a1ff;
+      --violet: #4c41ad;
+      --tint: #f3f2ff;
+      --rule: #cdd0df;
+      --mono: "Fira Code", "Liberation Mono", monospace;
       print-color-adjust: exact;
       -webkit-print-color-adjust: exact;
     }
-
-    code, pre, .mono {
-      font-family: var(--mono);
-      font-variant-ligatures: none;
-      font-variant-numeric: tabular-nums;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--navy);
+      font: 11.25pt/1.4 Lato, Arial, sans-serif;
     }
-
-    .sheet {
-      position: relative;
+    article {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       width: 210mm;
-      height: 297mm;
-      padding: 9.5mm 10.5mm 9mm 10.5mm;
-      background: var(--paper);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      page-break-after: always;
-      break-after: page;
+      height: 296.5mm;
+      padding: 13mm 16mm 12mm;
+      background: white;
     }
-
-    .sheet:last-child {
-      page-break-after: auto;
-      break-after: auto;
-    }
-
-    .reg {
-      position: absolute;
-      width: 5mm;
-      height: 5mm;
-      pointer-events: none;
-    }
-    .reg::before, .reg::after {
-      content: "";
-      position: absolute;
-      background: #A1A1AA;
-    }
-    .reg::before {
-      left: 0;
-      top: 50%;
-      width: 100%;
-      height: 0.45pt;
-      transform: translateY(-50%);
-    }
-    .reg::after {
-      top: 0;
-      left: 50%;
-      height: 100%;
-      width: 0.45pt;
-      transform: translateX(-50%);
-    }
-    .reg.tl { top: 3.5mm; left: 3.5mm; }
-    .reg.tr { top: 3.5mm; right: 3.5mm; }
-    .reg.bl { bottom: 3.5mm; left: 3.5mm; }
-    .reg.br { bottom: 3.5mm; right: 3.5mm; }
-
-    .spec-header {
-      border-top: 1.5pt solid var(--rule-strong);
-      border-bottom: 0.75pt solid var(--rule-strong);
-      padding: 2.2mm 0 2mm 0;
-    }
-
-    .spec-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 4mm;
-    }
-
-    .spec-brand {
-      font-family: var(--mono);
-      font-size: 9pt;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .spec-title {
-      font-family: var(--mono);
-      font-size: 7.3pt;
-      font-weight: 600;
-      letter-spacing: 0.07em;
-      color: var(--ink-2);
-      white-space: nowrap;
-    }
-
-    .spec-page {
-      font-family: var(--mono);
-      font-size: 8pt;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      color: var(--ink);
-      background: var(--tint);
-      border: 0.5pt solid var(--rule);
-      padding: 0.6mm 2mm;
-      white-space: nowrap;
-    }
-
-    .spec-rev {
-      margin-top: 1.4mm;
-      padding-top: 1.2mm;
-      border-top: 0.5pt solid var(--rule);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--mono);
-      font-size: 6.2pt;
-      letter-spacing: 0.06em;
-      color: var(--ink-3);
+    article + article { break-before: page; }
+    header, footer, .brand, h2 { display: flex; align-items: center; }
+    header, footer { justify-content: space-between; }
+    header { border-bottom: 1.5pt solid var(--navy); padding-bottom: 3.5mm; }
+    footer { border-top: 1px solid var(--rule); padding-top: 3mm; color: var(--muted); font-size: 9pt; }
+    .brand { gap: 2.5mm; font-size: 13pt; font-weight: 800; letter-spacing: -.02em; }
+    .mark { width: 8.5mm; height: 8.5mm; }
+    .label, th {
+      color: var(--muted);
+      font: 600 8.5pt var(--mono);
       text-transform: uppercase;
+      letter-spacing: .085em;
     }
-
-    .spec-rev strong {
-      color: var(--ink-2);
-      font-weight: 600;
-    }
-
-    .block {
-      display: flex;
-      flex-direction: column;
-      gap: 1.8mm;
-    }
-
-    .block-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 3mm;
-      border-bottom: 0.75pt solid var(--ink);
-      padding-bottom: 1mm;
-    }
-
-    .block-head-left {
-      display: flex;
-      align-items: baseline;
-      gap: 2mm;
-      min-width: 0;
-    }
-
-    .block-idx {
-      font-family: var(--mono);
-      font-size: 6.6pt;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--ink-3);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .block-idx.signal { color: var(--orange); }
-    .block-idx.teal { color: var(--teal); }
-
-    .block-title {
-      font-size: 8.2pt;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .block-meta {
-      font-family: var(--mono);
-      font-size: 6.1pt;
-      letter-spacing: 0.04em;
-      color: var(--ink-3);
-      text-transform: uppercase;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    table.matrix {
-      width: 100%;
-      border-collapse: collapse;
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      font-size: 6.8pt;
-    }
-
-    table.matrix thead th {
+    h1, h2, p, pre, dl, dd { margin: 0; }
+    h1 { font-size: 32pt; font-weight: 800; letter-spacing: -.04em; line-height: 1.12; margin-bottom: 2.6mm; }
+    h2 { font-size: 16pt; line-height: 1.25; letter-spacing: -.02em; gap: 3mm; margin-bottom: 2.5mm; }
+    h2::before { content: ""; width: 3mm; height: 3mm; background: var(--accent); }
+    p { color: var(--muted); }
+    strong { color: var(--navy); }
+    code, pre { font: 500 9.5pt/1.6 var(--mono); }
+    code { color: var(--violet); }
+    h2 code { font-size: 13pt; font-weight: 600; line-height: 1.2; margin-left: -1mm; }
+    pre {
+      margin: 2.5mm 0;
+      padding: 2.5mm 4mm;
       background: var(--tint);
-      border-bottom: 0.6pt solid var(--ink);
-      border-right: 0.5pt solid var(--rule);
-      padding: 1.4mm 1.9mm;
-      text-align: left;
-      font-family: var(--mono);
-      font-size: 6pt;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      color: var(--ink-2);
-      text-transform: uppercase;
-      white-space: nowrap;
+      border-left: 3px solid var(--accent);
     }
-
-    table.matrix thead th:last-child,
-    table.matrix tbody td:last-child {
-      border-right: none;
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th { padding-bottom: 2.5mm; border-bottom: 1px solid var(--navy); }
+    td { padding: 3.6mm 3mm 3.6mm 0; vertical-align: top; border-bottom: 1px solid var(--rule); }
+    td:first-child { width: 25%; }
+    td:nth-child(2) { width: 37%; }
+    td:last-child { padding-right: 0; }
+    td strong { display: block; font-size: 12pt; letter-spacing: -.02em; }
+    td small { display: block; font-size: 9pt; color: var(--muted); }
+    .examples { display: grid; grid-template-columns: 31mm 1fr; row-gap: 2.4mm; margin-top: 3mm; }
+    .examples code { font-weight: 600; }
+    .packet { padding: 5mm 6mm; border: 1px solid #c9c4ff; border-radius: 3mm; background: var(--tint); }
+    .packet dl { display: grid; grid-template-columns: 31mm 1fr; margin-top: 3mm; row-gap: 1.5mm; }
+    dt { font-weight: 650; }
+    .packet dd code { color: var(--navy); }
+    .tools section + section { border-top: 1px solid var(--rule); }
+    .tools section { padding: 4.3mm 0; }
+    .tools section:first-child { padding-top: 0; }
+    .tools section:last-child { padding-bottom: 0; }
+    @media screen {
+      body { background: #e2e3ef; }
+      article { margin: 1.5rem auto; }
     }
-
-    table.matrix tbody td {
-      border-bottom: 0.5pt solid var(--rule);
-      border-right: 0.5pt solid var(--rule);
-      padding: 1.7mm 1.9mm;
-      vertical-align: top;
-      line-height: 1.32;
-    }
-
-    table.matrix tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    .tier-badge {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 6.2pt;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      padding: 0.45mm 1.4mm;
-      border: 0.5pt solid currentColor;
-      margin-bottom: 1mm;
-      white-space: nowrap;
-    }
-
-    .tier-badge.t1 { color: var(--teal); background: var(--teal-bg); }
-    .tier-badge.t2 { color: var(--ink); background: var(--tint); }
-    .tier-badge.t3 { color: var(--orange); background: var(--orange-bg); }
-
-    .alias {
-      font-family: var(--mono);
-      font-size: 6.1pt;
-      color: var(--ink-2);
-      display: block;
-    }
-
-    .model-line {
-      font-family: var(--mono);
-      font-size: 6.3pt;
-      color: var(--ink);
-      margin-bottom: 0.65mm;
-    }
-    .model-line:last-child { margin-bottom: 0; }
-    .model-line .muted {
-      color: var(--ink-2);
-      font-family: var(--sans);
-      font-size: 6.2pt;
-    }
-    .model-line .code-note {
-      color: var(--teal);
-      font-weight: 700;
-    }
-
-    .price-cell {
-      font-family: var(--mono);
-      font-size: 6.3pt;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .price-cell div { margin-bottom: 0.65mm; }
-    .price-cell div:last-child { margin-bottom: 0; }
-    .price-cell .teal { color: var(--teal); font-weight: 600; }
-    .price-cell .orange { color: var(--orange); font-weight: 600; }
-
-    .share-val {
-      font-family: var(--mono);
-      font-size: 6.6pt;
-      font-weight: 700;
-      color: var(--ink);
-      display: block;
-      margin-bottom: 0.5mm;
-      white-space: nowrap;
-    }
-    .share-val.teal { color: var(--teal); }
-    .share-val.orange { color: var(--orange); }
-
-    .scope-txt {
-      font-size: 6.3pt;
-      color: var(--ink-2);
-      line-height: 1.3;
-    }
-
-    .telemetry-strip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 2mm;
-      background: var(--tint);
-      border: 0.5pt solid var(--rule);
-      padding: 1.25mm 2.2mm;
-      font-family: var(--mono);
-      font-size: 6pt;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink-2);
-      white-space: nowrap;
-    }
-
-    .telemetry-strip .strong {
-      color: var(--ink);
-      font-weight: 700;
-    }
-
-    .telemetry-strip .delta {
-      background: var(--teal);
-      color: #FFFFFF;
-      font-weight: 700;
-      padding: 0.45mm 1.6mm;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .diagram-frame {
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      padding: 1.8mm 2mm 1.4mm 2mm;
-    }
-
-    .diagram-frame svg {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    .two-col {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 3mm;
-    }
-
-    .panel {
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      padding: 2.3mm 2.6mm;
-    }
-
-    .panel-label {
-      font-family: var(--mono);
-      font-size: 6.1pt;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      color: var(--ink-2);
-      text-transform: uppercase;
-      margin-bottom: 1.5mm;
-      display: flex;
-      justify-content: space-between;
-      white-space: nowrap;
-    }
-
-    .prose-blunt {
-      font-size: 6.5pt;
-      line-height: 1.38;
-      color: var(--ink-2);
-      margin-top: 1.8mm;
-    }
-    .prose-blunt strong { color: var(--ink); font-weight: 600; }
-    .prose-blunt code {
-      font-family: var(--mono);
-      font-size: 6pt;
-      color: var(--ink);
-      background: var(--tint);
-      padding: 0 0.7mm;
-    }
-
-    .trigger-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 1.4mm;
-    }
-
-    .trigger-list li {
-      display: grid;
-      grid-template-columns: 5.8mm 1fr;
-      gap: 1.6mm;
-      align-items: start;
-      font-size: 6.5pt;
-      line-height: 1.32;
-      color: var(--ink-2);
-      padding-bottom: 1.2mm;
-      border-bottom: 0.5pt solid #E4E4E7;
-    }
-
-    .trigger-list li:last-child {
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-
-    .t-idx {
-      font-family: var(--mono);
-      font-size: 6.2pt;
-      font-weight: 700;
-      color: var(--teal);
-      background: var(--teal-bg);
-      border: 0.5pt solid var(--teal);
-      text-align: center;
-      padding: 0.2mm 0;
-    }
-
-    .trigger-list strong { color: var(--ink); font-weight: 600; }
-    .trigger-list code {
-      font-family: var(--mono);
-      font-size: 6pt;
-      background: var(--tint);
-      color: var(--ink);
-      padding: 0 0.6mm;
-    }
-
-    .trigger-note {
-      margin-top: 1.5mm;
-      padding-top: 1.1mm;
-      border-top: 0.5pt dashed var(--rule);
-      font-family: var(--mono);
-      font-size: 5.8pt;
-      color: var(--ink-3);
-    }
-
-    .kill-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1.7mm 2.5mm;
-    }
-
-    .kill-card {
-      display: grid;
-      grid-template-columns: 6mm 1fr;
-      gap: 1.7mm;
-      align-items: start;
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      border-left: 1.6pt solid var(--orange);
-      padding: 1.5mm 2mm;
-      font-size: 6.5pt;
-      line-height: 1.3;
-      color: var(--ink-2);
-    }
-
-    .kill-num {
-      font-family: var(--mono);
-      font-size: 6.6pt;
-      font-weight: 700;
-      color: var(--orange);
-    }
-
-    .kill-card strong { color: var(--ink); font-weight: 600; }
-    .kill-card code {
-      font-family: var(--mono);
-      font-size: 5.9pt;
-      color: var(--ink);
-      background: var(--tint);
-      padding: 0 0.65mm;
-    }
-
-    .cmd-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 2.2mm;
-    }
-
-    .cmd-card {
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      display: grid;
-      grid-template-columns: 40mm 1fr;
-      overflow: hidden;
-    }
-
-    .cmd-left {
-      background: var(--tint);
-      border-right: 0.5pt solid var(--rule);
-      padding: 2.1mm 2.3mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1mm;
-    }
-
-    .cmd-name {
-      font-family: var(--mono);
-      font-size: 8.3pt;
-      font-weight: 700;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .cmd-name span {
-      font-size: 6.3pt;
-      font-weight: 500;
-      color: var(--ink-3);
-    }
-
-    .cmd-file {
-      font-family: var(--mono);
-      font-size: 5.6pt;
-      color: var(--ink-3);
-      margin-top: 0.3mm;
-    }
-
-    .cmd-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1mm;
-      margin-top: 0.5mm;
-    }
-
-    .pill {
-      font-family: var(--mono);
-      font-size: 5.6pt;
-      font-weight: 700;
-      padding: 0.35mm 1.2mm;
-      border: 0.5pt solid var(--rule);
-      background: var(--cell);
-      color: var(--ink-2);
-      white-space: nowrap;
-    }
-    .pill.teal { border-color: var(--teal); background: var(--teal-bg); color: var(--teal); }
-    .pill.orange { border-color: var(--orange); background: var(--orange-bg); color: var(--orange); }
-
-    .cmd-right {
-      padding: 2mm 2.5mm;
-      display: flex;
-      flex-direction: column;
-      gap: 1.2mm;
-    }
-
-    .cmd-trigger {
-      font-size: 6.5pt;
-      line-height: 1.3;
-      color: var(--ink-2);
-    }
-    .cmd-trigger strong {
-      font-family: var(--mono);
-      font-size: 5.9pt;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--ink);
-      margin-right: 1mm;
-    }
-    .cmd-trigger code {
-      font-size: 6pt;
-      background: var(--tint);
-      padding: 0 0.6mm;
-      color: var(--ink);
-    }
-
-    .cmd-prompt {
-      background: var(--paper);
-      border: 0.5pt solid #D4D4D8;
-      border-left: 1.5pt solid var(--ink);
-      padding: 1.3mm 2mm;
-      font-family: var(--mono);
-      font-size: 6pt;
-      line-height: 1.38;
-      color: var(--ink);
-    }
-
-    .cmd-prompt.teal-accent { border-left-color: var(--teal); }
-    .cmd-prompt.orange-accent { border-left-color: var(--orange); }
-
-    .wire-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3mm;
-    }
-
-    .wireframe {
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .wire-head {
-      background: var(--tint);
-      border-bottom: 0.5pt solid var(--rule);
-      padding: 1.4mm 2.2mm;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--mono);
-      font-size: 6.2pt;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--ink);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .wire-head .cap {
-      font-size: 5.8pt;
-      padding: 0.25mm 1.2mm;
-      border: 0.5pt solid currentColor;
-    }
-    .wire-head .cap.orange { color: var(--orange); background: var(--orange-bg); }
-    .wire-head .cap.teal { color: var(--teal); background: var(--teal-bg); }
-
-    pre.wire-code {
-      font-family: var(--mono);
-      font-size: 5.95pt;
-      line-height: 1.44;
-      color: var(--ink);
-      padding: 2.1mm 2.4mm;
-      white-space: pre-wrap;
-      word-break: break-word;
-      flex: 1;
-    }
-
-    pre.wire-code .h { font-weight: 700; color: var(--ink); }
-    pre.wire-code .k { color: var(--teal); font-weight: 600; }
-    pre.wire-code .s { color: var(--orange); font-weight: 600; }
-    pre.wire-code .m { color: var(--ink-3); }
-
-    .cli-band {
-      background: var(--tint);
-      border: 0.5pt solid var(--rule);
-      border-top: 1.25pt solid var(--ink);
-      padding: 2.2mm 2.6mm 1.9mm 2.6mm;
-    }
-
-    .cli-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1.6mm;
-      padding-bottom: 1mm;
-      border-bottom: 0.5pt solid var(--rule);
-      font-family: var(--mono);
-      font-size: 6.3pt;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .cli-head .warn { color: var(--orange); }
-
-    .cli-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 1.3mm 3mm;
-    }
-
-    .cli-row {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35mm;
-      background: var(--cell);
-      border: 0.5pt solid var(--rule);
-      padding: 1.15mm 1.8mm;
-    }
-
-    .cli-row.override { border-left: 1.5pt solid var(--orange); }
-
-    .cli-cmd {
-      font-family: var(--mono);
-      font-size: 6pt;
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .cli-desc {
-      font-size: 5.9pt;
-      color: var(--ink-2);
-    }
-
-    .sheet-foot {
-      border-top: 0.5pt solid var(--rule);
-      padding-top: 1.2mm;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--mono);
-      font-size: 5.9pt;
-      letter-spacing: 0.05em;
-      color: var(--ink-3);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-    .sheet-foot strong { color: var(--ink); font-weight: 700; }
   </style>
 </head>
 <body>
-
-<section class="sheet" aria-label="Page 1: Routing Architecture and Cost Physics">
-  <span class="reg tl"></span><span class="reg tr"></span><span class="reg bl"></span><span class="reg br"></span>
-
-  <header class="spec-header">
-    <div class="spec-top">
-      <div class="spec-brand">TOKEN SAVER KIT // FIELD REFERENCE</div>
-      <div class="spec-title">3-TIER ROUTING &amp; CONTEXT DIET</div>
-      <div class="spec-page">PAGE 01 / 02</div>
-    </div>
-    <div class="spec-rev">
-      <span><strong>DOC-TSK-03</strong> // REV 2026.12 // 2-PAGE FIELD SPEC</span>
-      <span>PRINT-SAFE A4 · OPENROUTER + CLAUDE CODE + CURSOR · ZERO DEPS</span>
-    </div>
-  </header>
-
-  <div class="block">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-idx teal">01 // BLOCK A</span>
-        <h2 class="block-title">Verified Dec 2026 Routing &amp; Cost Matrix</h2>
-      </div>
-      <span class="block-meta">USD PER 1M TOKENS · TABULAR RATES</span>
-    </div>
-
-    <table class="matrix">
-      <thead>
-        <tr>
-          <th style="width: 17%;">Tier / Alias</th>
-          <th style="width: 42%;">Verified Models (OpenRouter / Local)</th>
-          <th style="width: 14%;">In / Out</th>
-          <th style="width: 10%;">Cache Rd</th>
-          <th style="width: 17%;">Target Share &amp; Scope</th>
-        </tr>
-      </thead>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="terminal" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#141832"/>
+      <path d="m8 10 6 6-6 6" fill="none" stroke="#a9a1ff" stroke-width="3"/>
+      <path d="M16 22h9" stroke="white" stroke-width="3"/>
+    </symbol>
+  </svg>
+  <article>
+    <header>
+      <div class="brand"><svg class="mark"><use href="#terminal"/></svg>Token Saver Kit</div>
+      <span class="label">Routing cheat sheet</span>
+    </header>
+    <section>
+      <h1>Choose a role</h1>
+      <p>Start with the question you need answered. If you already know the files and the check, go straight to Builder. The roles work with one model or several.</p>
+    </section>
+    <table>
+      <thead><tr><th>Role</th><th>Use when</th><th>Ask for</th></tr></thead>
       <tbody>
         <tr>
-          <td>
-            <span class="tier-badge t1">T1 · SCOUT</span>
-            <span class="alias">scout</span>
-            <span class="alias">tier1-scout</span>
-          </td>
-          <td>
-            <div class="model-line">deepseek/deepseek-v4.1-flash-1214 <span class="muted">(1.05M · 225 tok/s, AA 49)</span></div>
-            <div class="model-line">openai/gpt-6-luna <span class="muted">(1.1M, fallback · fast)</span></div>
-            <div class="model-line"><span class="code-note">$0 GPU:</span> qwen3.5:9b · gemma4:12b · qwen3-coder:30b / 3.6:27b <span class="muted">(Ollama /v1, reasoning_effort: "none")</span></div>
-          </td>
-          <td class="price-cell">
-            <div>$0.034 / $0.46</div>
-            <div>$0.10 / $0.50</div>
-            <div class="teal">$0.00 / $0.00</div>
-          </td>
-          <td class="price-cell">
-            <div class="teal">$0.003–.009</div>
-            <div class="teal">$0.01</div>
-            <div class="teal">$0.00</div>
-          </td>
-          <td>
-            <span class="share-val teal">45–60% of turns</span>
-            <div class="scope-txt">Read-only recon, <code>rg</code>, log triage, docs, boilerplate, lint.</div>
-          </td>
+          <td><strong>Scout</strong><small>Read only</small></td>
+          <td>You need to find a caller, a test or the source of an error.</td>
+          <td>Up to 25 lines with code locations and a suggested check.</td>
         </tr>
         <tr>
-          <td>
-            <span class="tier-badge t2">T2 · BUILDER</span>
-            <span class="alias">builder</span>
-            <span class="alias">tier2-builder</span>
-          </td>
-          <td>
-            <div class="model-line">anthropic/claude-sonnet-5.5 <span class="muted">(1M · pin Anthropic/Bedrock)</span></div>
-            <div class="model-line">openai/gpt-6.2-sol <span class="muted">(1.1M, fallback · pin OpenAI)</span></div>
-          </td>
-          <td class="price-cell">
-            <div>$2.00 / $10.00</div>
-            <div>$2.00 / $10.00</div>
-          </td>
-          <td class="price-cell">
-            <div class="teal">$0.10</div>
-            <div class="teal">$0.11–$0.30</div>
-          </td>
-          <td>
-            <span class="share-val">30–45% of turns</span>
-            <div class="scope-txt">Scoped multi-file edits after spans &amp; verify cmd locked.</div>
-          </td>
+          <td><strong>Builder</strong><small>Edit and verify</small></td>
+          <td>You can describe the change and how to test it.</td>
+          <td>A focused diff, the test command and its actual result.</td>
         </tr>
         <tr>
-          <td>
-            <span class="tier-badge t3">T3 · ARCHITECT</span>
-            <span class="alias">architect</span>
-            <span class="alias">tier3-architect</span>
-          </td>
-          <td>
-            <div class="model-line">anthropic/claude-opus-5.5 <span class="muted">(1M, default · AA Eng 65.0, read-only)</span></div>
-            <div class="model-line">openai/gpt-6.3-astra <span class="muted">(1.05M, heavy · AA Intel 64 / Eng 68)</span></div>
-            <div class="model-line">anthropic/claude-fable-5.2 <span class="muted">(1M, heavy · AA Eng 73 / FC 49.1%)</span></div>
-          </td>
-          <td class="price-cell">
-            <div class="orange">$4.00 / $20.00</div>
-            <div class="orange">$8.00 / $40.00</div>
-            <div class="orange">$8.00 / $40.00</div>
-          </td>
-          <td class="price-cell">
-            <div class="teal">$0.20</div>
-            <div>$0.40</div>
-            <div class="teal">$0.20</div>
-          </td>
-          <td>
-            <span class="share-val orange">&lt;=10% · MAX 4T</span>
-            <div class="scope-txt">Read-only. Initial schema/auth design or Strike 2 ONLY.</div>
-          </td>
+          <td><strong>Architect</strong><small>Read only</small></td>
+          <td>A design is risky or two different fixes failed on the same bug.</td>
+          <td>A decision, the constraint to preserve and a plan Builder can test.</td>
         </tr>
       </tbody>
     </table>
-
-    <div class="telemetry-strip">
-      <span>25-TURN MATH: <span class="strong">NAIVE OPUS 5.5 $3.35</span> (Astra $6.70)</span>
-      <span>&rarr; <span class="strong">3-TIER + GUARD $0.64</span> (10 T1 · 13 T2 · 2 T3 · 85% cache)</span>
-      <span class="delta">-81% (-90% ASTRA)</span>
+    <section>
+      <h2>Example: clearing a search box</h2>
+      <p>In Claude Code, give each subagent a self-contained prompt. In other clients, use the same questions without the slash commands.</p>
+      <dl class="examples">
+        <dt><code>/scout</code></dt><dd>Where does clearing the search box reset results? Find its test.</dd>
+        <dt><code>/build</code></dt><dd>In <code>src/search.ts</code>, clear stale results on empty input. Add a regression test and run <code>npm test -- search</code>.</dd>
+        <dt><code>/escalate</code></dt><dd>Review the two attempts below. How should we handle a response for a previous query?</dd>
+      </dl>
+    </section>
+    <section class="packet">
+      <h2>After two failed fixes, stop editing</h2>
+      <p>Send Architect the evidence in 25 lines or fewer. For example:</p>
+      <dl>
+        <dt>Goal</dt><dd>Clearing the input should leave the results list empty.</dd>
+        <dt>Reproduce</dt><dd><code>npm test -- search</code> (exit 1)</dd>
+        <dt>Error</dt><dd>Expected 0 results after clear, received 3.</dd>
+        <dt>First fix</dt><dd>Reset the list. A pending response repopulated it.</dd>
+        <dt>Second fix</dt><dd>Canceled the timer. In-flight requests still completed.</dd>
+        <dt>Code</dt><dd><code>src/search.ts:22–61</code> and <code>tests/search.test.ts:40–73</code></dd>
+      </dl>
+    </section>
+    <footer><span>Return the plan to Builder for implementation and verification.</span><span class="label">1 / 2</span></footer>
+  </article>
+  <article>
+    <header>
+      <div class="brand"><svg class="mark"><use href="#terminal"/></svg>Token Saver Kit</div>
+      <span class="label">Terminal reference</span>
+    </header>
+    <section>
+      <h1>Keep context small</h1>
+      <p>Use the terminal tools from the project root after installing the kit. Replace the paths, symbol and test command below with your own.</p>
+    </section>
+    <div class="tools">
+      <section>
+        <h2>Install from the unzipped kit</h2>
+        <p>Use a supported Node.js LTS release. In the directory containing <code>install.mjs</code>, choose <code>claude</code>, <code>cursor</code>, <code>generic</code> or <code>all</code>. Review the preview before applying it.</p>
+        <pre>node install.mjs --target claude --dir "/path/to/project" --dry-run
+node install.mjs --target claude --dir "/path/to/project"</pre>
+        <p>Existing root <code>AGENTS.md</code>? Merge the rules you want from <code>.token-saver/AGENTS.md</code>.</p>
+      </section>
+      <section>
+        <h2>Find the relevant lines</h2>
+        <p>Use the editor’s search or run <code>rg -n 'clearSearch' src tests</code>. For a match at line 85, try <code>offset: 70, limit: 40</code>. In Claude Code, a blocked full read is a cue to narrow the range. Skip build output and lockfiles by default.</p>
+      </section>
+      <section>
+        <h2>Shorten test output</h2>
+        <pre>node .token-saver/scripts/run-lean.mjs --max-lines 40 -- npm test</pre>
+        <p>Report the exit status, first relevant error and nearest application frame. Search the saved log if the summary misses something. Logs may contain private data.</p>
+      </section>
+      <section>
+        <h2>Check usage with <code>/audit</code></h2>
+        <pre>node .token-saver/scripts/token-audit.mjs path/to/session.jsonl
+node .token-saver/scripts/token-audit.mjs --claude-recent 5</pre>
+        <p>Choose one file to isolate a task. Recent Claude transcripts can span projects. Look for large tool results you could narrow. Check provider records for actual charges.</p>
+      </section>
     </div>
-  </div>
-
-  <div class="block">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-idx">02 // BLOCK B</span>
-        <h2 class="block-title">Execution &amp; Guardrail Decision Schematic</h2>
-      </div>
-      <span class="block-meta">PRETOOLUSE HOOK + 2-STRIKE ESCALATION LOOP</span>
-    </div>
-
-    <div class="diagram-frame">
-      <svg viewBox="0 0 740 202" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-Tier Routing and Context Guard Flowchart" style="font-variant-ligatures:none;">
-        <defs>
-          <marker id="arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 0 1 L 7 4 L 0 7 z" fill="#111113" />
-          </marker>
-          <marker id="arr-orange" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 0 1 L 7 4 L 0 7 z" fill="#D9381E" />
-          </marker>
-          <marker id="arr-teal" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 0 1 L 7 4 L 0 7 z" fill="#0F766E" />
-          </marker>
-        </defs>
-
-        <g stroke="#F1F0EC" stroke-width="0.75">
-          <line x1="0" y1="50" x2="740" y2="50" />
-          <line x1="0" y1="100" x2="740" y2="100" />
-          <line x1="0" y1="150" x2="740" y2="150" />
-        </g>
-
-        <rect x="8" y="15" width="76" height="44" fill="#F3F2EE" stroke="#111113" stroke-width="1" />
-        <text x="46" y="33" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="8.2" font-weight="700" fill="#111113">01 INTAKE</text>
-        <text x="46" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.4" fill="#52525B">Task / Bug</text>
-
-        <line x1="84" y1="37" x2="106" y2="37" stroke="#111113" stroke-width="1" marker-end="url(#arr-ink)" />
-
-        <rect x="108" y="9" width="136" height="56" fill="#FFFFFF" stroke="#111113" stroke-width="1.2" />
-        <rect x="108" y="9" width="136" height="14" fill="#111113" />
-        <text x="176" y="19" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">context-guard.mjs</text>
-        <text x="176" y="37" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" fill="#111113">PreToolUse: Read | Bash</text>
-        <text x="176" y="50" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#52525B">&gt;200L · lockfile · &gt;64KB · find .</text>
-
-        <line x1="176" y1="65" x2="176" y2="110" stroke="#D9381E" stroke-width="1" marker-end="url(#arr-orange)" />
-        <text x="182" y="91" font-family="Fira Code, Liberation Mono, monospace" font-size="6.8" font-weight="700" fill="#D9381E">VIOLATION</text>
-
-        <rect x="108" y="112" width="136" height="46" fill="#FDF2F0" stroke="#D9381E" stroke-width="1.2" />
-        <text x="176" y="128" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="8" font-weight="700" fill="#D9381E">EXIT 2 · BLOCKED</text>
-        <text x="176" y="141" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.8" fill="#111113">Force rg -n + offset/limit</text>
-        <text x="176" y="152" text-anchor="middle" font-family="Inter, sans-serif" font-size="6.8" fill="#52525B">Zero bloat enters prompt</text>
-
-        <polyline points="108,135 46,135 46,61" fill="none" stroke="#D9381E" stroke-width="0.9" stroke-dasharray="3,2" marker-end="url(#arr-orange)" />
-        <text x="52" y="130" font-family="Fira Code, Liberation Mono, monospace" font-size="6.3" fill="#D9381E">RETRY BOUNDED</text>
-
-        <line x1="244" y1="37" x2="274" y2="37" stroke="#0F766E" stroke-width="1" marker-end="url(#arr-teal)" />
-        <text x="258" y="31" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.6" font-weight="700" fill="#0F766E">PASS</text>
-
-        <rect x="276" y="9" width="128" height="56" fill="#EFFAF8" stroke="#0F766E" stroke-width="1.2" />
-        <rect x="276" y="9" width="128" height="14" fill="#0F766E" />
-        <text x="340" y="19" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">T1 · SCOUT (READ-ONLY)</text>
-        <text x="340" y="36" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.4" fill="#111113">v4.1-flash-1214 / $0 GPU</text>
-        <text x="340" y="49" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#0F766E">&lt;=25L brief + exact file:line</text>
-
-        <line x1="404" y1="37" x2="432" y2="37" stroke="#111113" stroke-width="1" marker-end="url(#arr-ink)" />
-
-        <rect x="434" y="9" width="142" height="56" fill="#FFFFFF" stroke="#111113" stroke-width="1.2" />
-        <rect x="434" y="9" width="142" height="14" fill="#27272A" />
-        <text x="505" y="19" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">T2 · BUILDER (SCOPED)</text>
-        <text x="505" y="36" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#111113">sonnet-5.5 / gpt-6.2-sol</text>
-        <text x="505" y="49" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#52525B">Surgical diff + run-lean.mjs</text>
-
-        <line x1="576" y1="37" x2="604" y2="37" stroke="#111113" stroke-width="1" marker-end="url(#arr-ink)" />
-
-        <rect x="606" y="13" width="124" height="48" fill="#F3F2EE" stroke="#111113" stroke-width="1.1" />
-        <text x="668" y="30" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.6" font-weight="700" fill="#111113">run-lean.mjs</text>
-        <text x="668" y="43" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7" fill="#0F766E">EXIT 0 &rarr; DONE (T1)</text>
-        <text x="668" y="54" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.8" fill="#D9381E">FAIL &rarr; STRIKE CHECK</text>
-
-        <polyline points="642,61 642,87 505,87 505,67" fill="none" stroke="#52525B" stroke-width="1" marker-end="url(#arr-ink)" />
-        <rect x="524" y="78" width="108" height="16" fill="#FAF9F6" stroke="#D4D4D8" stroke-width="0.6" />
-        <text x="578" y="89" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.6" font-weight="600" fill="#52525B">STRIKE 1: NEW HYPOTHESIS</text>
-
-        <line x1="696" y1="61" x2="696" y2="110" stroke="#D9381E" stroke-width="1.1" marker-end="url(#arr-orange)" />
-        <text x="702" y="90" font-family="Fira Code, Liberation Mono, monospace" font-size="6.8" font-weight="700" fill="#D9381E">S2</text>
-
-        <rect x="568" y="112" width="162" height="50" fill="#FDF2F0" stroke="#D9381E" stroke-width="1.2" />
-        <text x="649" y="127" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.8" font-weight="700" fill="#D9381E">STRIKE 2? HARD STOP</text>
-        <text x="649" y="140" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#111113">Flush &lt;40L state.md</text>
-        <text x="649" y="153" text-anchor="middle" font-family="Inter, sans-serif" font-size="6.9" fill="#52525B">Build &lt;=25L Escalation Packet</text>
-
-        <line x1="568" y1="137" x2="532" y2="137" stroke="#D9381E" stroke-width="1.1" marker-end="url(#arr-orange)" />
-
-        <rect x="316" y="110" width="214" height="56" fill="#FFFFFF" stroke="#D9381E" stroke-width="1.3" />
-        <rect x="316" y="110" width="214" height="14" fill="#D9381E" />
-        <text x="423" y="120" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.3" font-weight="700" fill="#FFFFFF">T3 · ARCHITECT (READ-ONLY · MAX 4 TURNS)</text>
-        <text x="423" y="137" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="7.0" fill="#111113">claude-opus-5.5 / gpt-6.3-astra</text>
-        <text x="423" y="151" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.1" fill="#52525B">Zero edits · Outputs Locked Builder Checklist</text>
-
-        <polyline points="423,110 423,87 468,87 468,67" fill="none" stroke="#0F766E" stroke-width="1.2" marker-end="url(#arr-teal)" />
-        <rect x="318" y="79" width="98" height="15" fill="#EFFAF8" stroke="#0F766E" stroke-width="0.6" />
-        <text x="367" y="89" text-anchor="middle" font-family="Fira Code, Liberation Mono, monospace" font-size="6.5" font-weight="700" fill="#0F766E">DE-ESCALATE &rarr; T2</text>
-
-        <line x1="8" y1="180" x2="730" y2="180" stroke="#E4E4E7" stroke-width="0.75" />
-        <rect x="10" y="187" width="8" height="8" fill="#0F766E" />
-        <text x="23" y="194" font-family="Fira Code, Liberation Mono, monospace" font-size="6.6" fill="#52525B">LOW-COST / PASS PATH</text>
-        <rect x="148" y="187" width="8" height="8" fill="#D9381E" />
-        <text x="161" y="194" font-family="Fira Code, Liberation Mono, monospace" font-size="6.6" fill="#52525B">HARD STOP / EXIT 2 / T3 GATE</text>
-        <text x="730" y="194" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="6.6" fill="#71717A">RULE: NEVER ATTEMPT STRIKE 3 ON T1/T2 · NEVER EDIT ON T3</text>
-      </svg>
-    </div>
-  </div>
-
-  <div class="block">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-idx teal">03 // BLOCK C</span>
-        <h2 class="block-title">The Cache Locality Trap &amp; 4 Flush Triggers</h2>
-      </div>
-      <span class="block-meta">PREFIX CACHE TTL ~5 MIN · TARGET HIT RATE &gt;= 75%</span>
-    </div>
-
-    <div class="two-col">
-      <div class="panel">
-        <div class="panel-label">
-          <span>COST PHYSICS: WARM CACHE VS. THRASH</span>
-          <span style="color: var(--teal);">-95% INPUT</span>
-        </div>
-
-        <svg viewBox="0 0 340 82" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;font-variant-ligatures:none;">
-          <text x="0" y="9" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#52525B">SONNET 5.5 COLD INPUT (RESET / UNPINNED)</text>
-          <rect x="0" y="13" width="246" height="9" fill="#D4D4D8" />
-          <text x="339" y="20.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#111113">$2.00 / 1M</text>
-
-          <text x="0" y="36" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#0F766E" font-weight="700">SONNET 5.5 WARM CACHE READ (PINNED)</text>
-          <rect x="0" y="40" width="13" height="9" fill="#0F766E" />
-          <rect x="13" y="40" width="233" height="9" fill="#EFFAF8" stroke="#0F766E" stroke-width="0.45" stroke-dasharray="2,2" />
-          <text x="339" y="47.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#0F766E">$0.10 (-95%)</text>
-
-          <text x="0" y="63" font-family="Fira Code, Liberation Mono, monospace" font-size="6.9" fill="#52525B">25-TURN SESSION: NAIVE $3.35 VS. 3-TIER</text>
-          <rect x="0" y="67" width="246" height="9" fill="#E4E4E7" />
-          <rect x="0" y="67" width="47" height="9" fill="#0F766E" />
-          <text x="339" y="74.5" text-anchor="end" font-family="Fira Code, Liberation Mono, monospace" font-size="7.2" font-weight="700" fill="#0F766E">$0.64 (-81%)</text>
-        </svg>
-
-        <p class="prose-blunt">
-          <strong>Why "clear chat every 10 turns" wastes money:</strong> wiping a clean mid-task thread destroys warm prompt prefixes, forcing cold cache writes at <strong>20x input cost</strong> (<code>$0.10 &rarr; $2.00</code>). Worse, unpinned OpenRouter routing bounces requests across backends (Anthropic / Bedrock / Vertex), thrashing cache hits to <strong>0%</strong>. Always pin <code>provider.order</code> in <code>openrouter-litellm.yaml</code>.
-        </p>
-      </div>
-
-      <div class="panel">
-        <div class="panel-label">
-          <span>FLUSH TO &lt;40L state.md ONLY ON:</span>
-          <span>4 TRIGGERS</span>
-        </div>
-
-        <ol class="trigger-list">
-          <li>
-            <span class="t-idx">01</span>
-            <div><strong>Task switch:</strong> Moving to an unrelated feature, bug, or PR where prior files are pure dead weight.</div>
-          </li>
-          <li>
-            <span class="t-idx">02</span>
-            <div><strong>Strike 2 escalation:</strong> Start <code>architect</code> clean with only the <code>&lt;=25L</code> Escalation Packet.</div>
-          </li>
-          <li>
-            <span class="t-idx">03</span>
-            <div><strong>Dead-end loop:</strong> Contradictory failed patches polluted active context history.</div>
-          </li>
-          <li>
-            <span class="t-idx">04</span>
-            <div><strong>&gt;60k–80k active tokens:</strong> Or <code>token-audit.mjs</code> reports cache hit rate <code>&lt;60%</code>.</div>
-          </li>
-        </ol>
-
-        <div class="trigger-note">GIT HYGIENE: KEEP state.md UNTRACKED VIA .git/info/exclude (AUTO-SET BY install.mjs)</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="block">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-idx signal">04 // BLOCK D</span>
-        <h2 class="block-title">6 Hard Kill-Switches — What Never Touches Tier 3</h2>
-      </div>
-      <span class="block-meta">ZERO EXCEPTIONS · HARD COST CONTAINMENT</span>
-    </div>
-
-    <div class="kill-grid">
-      <div class="kill-card">
-        <span class="kill-num">01</span>
-        <div><strong>No repo exploration on T3:</strong> Run <code>/scout</code> (<code>rg --files</code> / <code>rg -n</code>) first. Never ask Opus to "look around".</div>
-      </div>
-      <div class="kill-card">
-        <span class="kill-num">02</span>
-        <div><strong>No raw logs or full diffs:</strong> Compress via <code>run-lean.mjs</code> (<code>&lt;=60L</code>) or <code>scout</code> before escalating.</div>
-      </div>
-      <div class="kill-card">
-        <span class="kill-num">03</span>
-        <div><strong>No direct file edits on T3:</strong> <code>architect</code> is strictly read-only (<code>Write/Edit</code> disabled); <code>builder</code> patches.</div>
-      </div>
-      <div class="kill-card">
-        <span class="kill-num">04</span>
-        <div><strong>No mechanical work on T3:</strong> Renames, CSS tweaks, lint fixes, docs, and boilerplate tests stay on Tier 1.</div>
-      </div>
-      <div class="kill-card">
-        <span class="kill-num">05</span>
-        <div><strong>No blind retries ("try again"):</strong> Never re-prompt without a fresh compressed repro and new hypothesis.</div>
-      </div>
-      <div class="kill-card">
-        <span class="kill-num">06</span>
-        <div><strong>No unpinned backend hopping:</strong> Mid-session provider drift kills 95% cache discounts; pin <code>provider.order</code>.</div>
-      </div>
-    </div>
-  </div>
-
-  <footer class="sheet-foot">
-    <span><strong>token-saver-kit</strong> // @0xdierich</span>
-    <span>SEE PAGE 02 FOR EXECUTABLE SLASH COMMANDS, PACKET WIREFRAMES &amp; CLI OVERRIDES</span>
-    <span><strong>DOC-TSK-03</strong> · P01/02</span>
-  </footer>
-</section>
-
-<section class="sheet" aria-label="Page 2: Operational Commands and Escalation Spec">
-  <span class="reg tl"></span><span class="reg tr"></span><span class="reg bl"></span><span class="reg br"></span>
-
-  <header class="spec-header">
-    <div class="spec-top">
-      <div class="spec-brand">OPERATIONAL COMMANDS &amp; ESCALATION SPEC</div>
-      <div class="spec-title">CLAUDE CODE · CURSOR · OPENROUTER</div>
-      <div class="spec-page">PAGE 02 / 02</div>
-    </div>
-    <div class="spec-rev">
-      <span><strong>DOC-TSK-03</strong> // REV 2026.12 // 2-PAGE FIELD SPEC</span>
-      <span>INSTALLED TO .claude/commands/*.md BY install.mjs --target claude|all</span>
-    </div>
-  </header>
-
-  <div class="block">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-idx teal">05 // BLOCK E</span>
-        <h2 class="block-title">5 Executable Slash Commands &amp; Mode-Switch Prompts</h2>
-      </div>
-      <span class="block-meta">CLAUDE CODE + COPY-PASTE AGENT PROMPTS</span>
-    </div>
-
-    <div class="cmd-stack">
-      <div class="cmd-card">
-        <div class="cmd-left">
-          <div>
-            <div class="cmd-name">/scout <span>&lt;target&gt;</span></div>
-            <div class="cmd-file">.claude/commands/scout.md</div>
-          </div>
-          <div class="cmd-pills">
-            <span class="pill teal">TIER 1 · READ-ONLY</span>
-            <span class="pill">&lt;=25L BRIEF</span>
-          </div>
-        </div>
-        <div class="cmd-right">
-          <div class="cmd-trigger"><strong>Trigger:</strong> Start of any unknown task, symbol search, caller trace, or raw CI/test failure triage.</div>
-          <div class="cmd-prompt teal-accent">/scout &lt;target&gt;  |  Prompt: "Switch to Tier 1 read-only recon. Use rg --files / rg -n first and Read with explicit offset/limit (&lt;=120L). Skip lockfiles &amp; build dirs. Output ONLY a &lt;=25-line Scout Brief with exact file:line spans, root signal, and recommended tier."</div>
-        </div>
-      </div>
-
-      <div class="cmd-card">
-        <div class="cmd-left">
-          <div>
-            <div class="cmd-name">/build <span>&lt;spans&gt;</span></div>
-            <div class="cmd-file">.claude/commands/build.md</div>
-          </div>
-          <div class="cmd-pills">
-            <span class="pill">TIER 2 · LOCKED</span>
-            <span class="pill">2-STRIKE STOP</span>
-          </div>
-        </div>
-        <div class="cmd-right">
-          <div class="cmd-trigger"><strong>Trigger:</strong> Once target <code>file:line</code> spans and smallest verification command are locked by Scout or Architect.</div>
-          <div class="cmd-prompt">/build &lt;plan or file:line spans&gt;  |  Prompt: "Execute in Tier 2 Builder mode locked strictly to stated file:line spans. Surgical diffs only; zero unrelated refactors. Verify via node .token-saver/scripts/run-lean.mjs -- &lt;cmd&gt;. Stop immediately on Strike 2."</div>
-        </div>
-      </div>
-
-      <div class="cmd-card">
-        <div class="cmd-left">
-          <div>
-            <div class="cmd-name">/escalate</div>
-            <div class="cmd-file">.claude/commands/escalate.md</div>
-          </div>
-          <div class="cmd-pills">
-            <span class="pill orange">TIER 3 · MAX 4T</span>
-            <span class="pill orange">&lt;=25L PACKET</span>
-          </div>
-        </div>
-        <div class="cmd-right">
-          <div class="cmd-trigger"><strong>Trigger:</strong> Immediately after 2 distinct failed fix attempts on the same bug (never attempt Strike 3 on T1/T2).</div>
-          <div class="cmd-prompt orange-accent">/escalate  |  Prompt: "Compress Strikes 1-2 into the strict &lt;=25-line Escalation Packet (Goal, run-lean Repro + exit code, top error + &lt;=5 app frames, Strike 1, Strike 2, exact file:line spans) for read-only Tier 3 architect. Zero chat baggage."</div>
-        </div>
-      </div>
-
-      <div class="cmd-card">
-        <div class="cmd-left">
-          <div>
-            <div class="cmd-name">/handoff</div>
-            <div class="cmd-file">.claude/commands/handoff.md</div>
-          </div>
-          <div class="cmd-pills">
-            <span class="pill teal">CACHE GATE</span>
-            <span class="pill">&lt;40L state.md</span>
-          </div>
-        </div>
-        <div class="cmd-right">
-          <div class="cmd-trigger"><strong>Trigger:</strong> Task boundary, pre-escalation, dead-end loop, or &gt;60k–80k active tokens (aborts if cache is warm).</div>
-          <div class="cmd-prompt teal-accent">/handoff  |  Prompt: "Audit cache reset triggers first; if none apply, output KEEP SESSION WARM and stop. Otherwise write &lt;40-line state.md (Goal, Completed, Blocker, Exact Next file:line + run-lean verify cmd, Settled) and keep it untracked."</div>
-        </div>
-      </div>
-
-      <div class="cmd-card">
-        <div class="cmd-left">
-          <div>
-            <div class="cmd-name">/audit <span>[N]</span></div>
-            <div class="cmd-file">.claude/commands/audit.md</div>
-          </div>
-          <div class="cmd-pills">
-            <span class="pill">LOCAL CLI</span>
-            <span class="pill">&lt;=20L REPORT</span>
-          </div>
-        </div>
-        <div class="cmd-right">
-          <div class="cmd-trigger"><strong>Trigger:</strong> End of sprint, unexpected API bill spike, or after changing OpenRouter / local GPU proxy settings.</div>
-          <div class="cmd-prompt">/audit 5  |  Prompt: "Run node .token-saver/scripts/token-audit.mjs --claude-recent 5. Report exact Cache Hit Rate (target &gt;=75%), USD burn split by model tier, top 3 context bloats, and concrete hook/config fixes from real output."</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="block">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-idx">06 // BLOCK F</span>
-        <h2 class="block-title">Wireframe Contracts — Escalation Packet &amp; Handoff</h2>
-      </div>
-      <span class="block-meta">COPYABLE SCHEMAS · HARD LINE CEILINGS</span>
-    </div>
-
-    <div class="wire-grid">
-      <div class="wireframe">
-        <div class="wire-head">
-          <span>25-LINE ESCALATION PACKET SPEC</span>
-          <span class="cap orange">&lt;= 25 LINES</span>
-        </div>
-        <pre class="wire-code"><span class="h">## Escalation Packet (2-Strike Stop)</span>
-<span class="s">- Goal:</span> &lt;1 sentence + acceptance check&gt;
-<span class="s">- Repro:</span> `node .token-saver/scripts/run-lean.mjs -- &lt;cmd&gt;`
-          -&gt; exits &lt;code&gt;
-<span class="s">- Failure Signal:</span>
-  &lt;first unique error message&gt;
-  &lt;&lt;=5 app stack frames; strip node_modules/&gt;
-<span class="s">- Strike 1:</span> Changed &lt;X&gt;; failed with &lt;observed error&gt;.
-<span class="s">- Strike 2:</span> Changed &lt;Y&gt;; failed with &lt;observed error&gt;.
-<span class="s">- Exact Spans:</span> `src/a.ts:42-95`, `src/b.ts:110-148`
-
-<span class="m"># Hand to Tier 3 `architect` (read-only, max 4 turns).</span>
-<span class="m"># Never drag chat history or raw logs into Tier 3.</span>
-<span class="m"># De-escalate to `/build` once checklist is locked.</span></pre>
-      </div>
-
-      <div class="wireframe">
-        <div class="wire-head">
-          <span>&lt;40-LINE state.md HANDOFF SPEC</span>
-          <span class="cap teal">&lt; 40 LINES</span>
-        </div>
-        <pre class="wire-code"><span class="h"># Session State</span>
-
-<span class="k">## Goal</span>
-&lt;1 sentence + acceptance criteria&gt;
-
-<span class="k">## Completed</span>
-- `src/fileA.ts`: &lt;1-line summary&gt;
-
-<span class="k">## Current Blocker</span>
-&lt;Exact error + file:line, or "None"&gt;
-
-<span class="k">## Exact Next Step</span>
-1. Edit `src/fileB.ts:80-125` to &lt;action&gt;.
-2. Run `node .token-saver/scripts/run-lean.mjs -- &lt;cmd&gt;`.
-
-<span class="k">## Settled (Do Not Re-Read)</span>
-- `src/fileA.ts`  <span class="m"># untracked in .git/info/exclude</span></pre>
-      </div>
-    </div>
-  </div>
-
-  <div class="cli-band">
-    <div class="cli-head">
-      <span>07 // BLOCK G — CLI UTILITIES &amp; HOOK OVERRIDES</span>
-      <span class="warn">ESCAPE HATCHES FOR context-guard.mjs</span>
-    </div>
-
-    <div class="cli-grid">
-      <div class="cli-row">
-        <span class="cli-cmd">node install.mjs --dry-run --target all --dir /repo</span>
-        <span class="cli-desc">Preview every hook, subagent, slash cmd &amp; .mdc rule before writing</span>
-      </div>
-      <div class="cli-row override">
-        <span class="cli-cmd">TOKEN_SAVER_MAX_READ_LINES=350</span>
-        <span class="cli-desc">Raise blind-read ceiling above default 200 lines for one run</span>
-      </div>
-      <div class="cli-row">
-        <span class="cli-cmd">node .token-saver/scripts/run-lean.mjs -- &lt;cmd&gt;</span>
-        <span class="cli-desc">Cap verbose output &lt;=60L, preserve exact exit code &amp; full /tmp log</span>
-      </div>
-      <div class="cli-row override">
-        <span class="cli-cmd">TOKEN_SAVER_GUARD_OFF=1</span>
-        <span class="cli-desc">Emergency bypass for PreToolUse context-guard.mjs (exit 0)</span>
-      </div>
-      <div class="cli-row">
-        <span class="cli-cmd">node .token-saver/scripts/token-audit.mjs --claude-recent 5</span>
-        <span class="cli-desc">Audit Cache Hit Rate, Dec 2026 USD burn &amp; top 5 context bloats</span>
-      </div>
-      <div class="cli-row">
-        <span class="cli-cmd">node scripts/test-kit.mjs</span>
-        <span class="cli-desc">Run 14-check deterministic self-test suite (&lt;3s, zero deps)</span>
-      </div>
-    </div>
-  </div>
-
-  <footer class="sheet-foot">
-    <span><strong>token-saver-kit</strong> // @0xdierich</span>
-    <span>ZERO BACKEND · ZERO DEPS · PRINT &amp; TAPE NEXT TO YOUR MONITOR</span>
-    <span><strong>DOC-TSK-03</strong> · P02/02</span>
-  </footer>
-</section>
-
+    <section class="packet">
+      <h2>Resume later with <code>/handoff</code></h2>
+      <p>Keep the note under 40 lines: goal, changed files, last check and result, blocker, next code location and command. Omit secrets and raw logs. Save <code>state.md</code> only if Git ignores it and it’s safe to update. Otherwise keep the note in chat.</p>
+    </section>
+    <footer><span>More examples: <code>.token-saver/routing-rules.md</code></span><span class="label">2 / 2</span></footer>
+  </article>
 </body>
 </html>

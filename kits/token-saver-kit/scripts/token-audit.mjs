@@ -3,47 +3,45 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// Verified Dec 17, 2026 Artificial Analysis + OpenRouter USD rates per 1M tokens.
-const MODEL_RATES = [
-  { match: /fable/i, label: "claude-fable-5.2", input: 8.0, output: 40.0, cacheRead: 0.2, cacheWrite: 10.0 },
-  { match: /gpt-6(?:\.\d+)?-astra/i, label: "gpt-6.3-astra", input: 8.0, output: 40.0, cacheRead: 0.4, cacheWrite: 8.0 },
-  { match: /opus/i, label: "claude-opus-5.5", input: 4.0, output: 20.0, cacheRead: 0.2, cacheWrite: 5.0 },
-  { match: /sonnet/i, label: "claude-sonnet-5.5", input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 2.5 },
-  { match: /gemini-4-neon/i, label: "gemini-4-neon", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.0 },
-  { match: /haiku/i, label: "claude-haiku", input: 0.8, output: 4.0, cacheRead: 0.08, cacheWrite: 1.0 },
-  { match: /gpt-6(?:\.\d+)?-luna/i, label: "gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.1 },
-  { match: /gpt-6(?:\.\d+)?-sol/i, label: "gpt-6.2-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
-  { match: /deepseek-v4(?:\.\d+)?-flash/i, label: "deepseek-v4.1-flash-1214", input: 0.034, output: 0.46, cacheRead: 0.009, cacheWrite: 0.034 },
-  { match: /qwen3-coder/i, label: "qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.1, cacheWrite: 0.3 }
+const EXAMPLE_RATES = [
+  { id: "anthropic/claude-fable-5.2", input: 8.0, output: 40.0, cacheRead: 0.2, cacheWrite: 10.0 },
+  { id: "openai/gpt-6.3-astra", input: 8.0, output: 40.0, cacheRead: 0.4, cacheWrite: 8.0 },
+  { id: "anthropic/claude-opus-5.5", input: 4.0, output: 20.0, cacheRead: 0.2, cacheWrite: 5.0 },
+  { id: "anthropic/claude-sonnet-5.5", input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 2.5 },
+  { id: "google/gemini-4-neon", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.0 },
+  { id: "anthropic/claude-haiku", input: 0.8, output: 4.0, cacheRead: 0.08, cacheWrite: 1.0 },
+  { id: "openai/gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.1 },
+  { id: "openai/gpt-6.2-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
+  { id: "deepseek/deepseek-v4.1-flash-1214", input: 0.034, output: 0.46, cacheRead: 0.009, cacheWrite: 0.034 },
+  { id: "qwen/qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.1, cacheWrite: 0.3 }
 ];
 
-const FALLBACK_RATE = {
-  label: "fallback-mid-tier",
-  input: 2.0,
-  output: 10.0,
-  cacheRead: 0.1,
-  cacheWrite: 2.5,
-  isFallback: true
-};
-
-function getRate(modelName) {
-  const name = modelName || "unknown";
-  for (const rate of MODEL_RATES) {
-    if (rate.match.test(name)) return { ...rate, isFallback: false };
+function loadRates(file) {
+  const rates = JSON.parse(readFileSync(file, "utf8"));
+  if (!rates || typeof rates !== "object" || Array.isArray(rates)) {
+    throw new Error("Expected a JSON object keyed by model ID");
   }
-  return FALLBACK_RATE;
+  for (const [id, rate] of Object.entries(rates)) {
+    for (const key of ["input", "output", "cacheRead", "cacheWrite"]) {
+      if (!Number.isFinite(rate?.[key]) || rate[key] < 0) {
+        throw new Error(`${id}: ${key} must be a nonnegative price per million tokens`);
+      }
+    }
+  }
+  return new Map(Object.entries(rates));
 }
 
 function parseArgs(argv) {
   let jsonMode = false;
   let claudeRecent = null;
+  let ratesPath;
   const files = [];
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") {
       process.stdout.write(
-        "Usage: node token-audit.mjs [path/to/session.jsonl ...] [--claude-recent N] [--json]\n"
+        "Usage: node token-audit.mjs [path/to/session.jsonl ... | --claude-recent N] [--rates prices.json] [--json]\n"
       );
       process.exit(0);
     }
@@ -51,28 +49,33 @@ function parseArgs(argv) {
       jsonMode = true;
       continue;
     }
-    if (arg === "--claude-recent") {
-      const next = argv[i + 1];
-      if (next && /^\d+$/.test(next)) {
-        claudeRecent = Number.parseInt(next, 10);
-        i += 1;
-      } else {
-        claudeRecent = 5;
+    if (arg === "--rates") {
+      ratesPath = argv[++i];
+      if (!ratesPath || ratesPath.startsWith("-")) throw new Error("--rates requires a JSON file path");
+      continue;
+    }
+    if (arg === "--claude-recent" || arg.startsWith("--claude-recent=")) {
+      const next = arg === "--claude-recent" ? argv[++i] : arg.slice("--claude-recent=".length);
+      claudeRecent = Number(next);
+      if (!/^\d+$/.test(next) || !Number.isSafeInteger(claudeRecent) || claudeRecent < 1) {
+        process.stderr.write("[token-audit] --claude-recent requires a positive integer\n");
+        process.exit(2);
       }
       continue;
     }
-    if (arg.startsWith("--claude-recent=")) {
-      claudeRecent = Number.parseInt(arg.slice("--claude-recent=".length), 10) || 5;
-      continue;
+    if (arg.startsWith("-")) {
+      process.stderr.write(`[token-audit] Unknown option: ${arg}\n`);
+      process.exit(2);
     }
     files.push(arg);
   }
 
-  if (files.length === 0 && claudeRecent === null) {
-    claudeRecent = 5;
+  if (files.length && claudeRecent !== null) {
+    process.stderr.write("[token-audit] Pass explicit files or --claude-recent, not both\n");
+    process.exit(2);
   }
 
-  return { jsonMode, claudeRecent, files };
+  return { jsonMode, claudeRecent, files, ratesPath };
 }
 
 function findRecentClaudeSessions(limit) {
@@ -132,44 +135,18 @@ function summarizeToolInput(input) {
 function normalizeUsage(usage) {
   if (!usage || typeof usage !== "object") return null;
 
-  const isAnthropic =
-    usage.input_tokens !== undefined ||
-    usage.output_tokens !== undefined ||
-    usage.cache_read_input_tokens !== undefined ||
-    usage.cache_creation_input_tokens !== undefined;
-
-  if (isAnthropic) {
-    const inputTokens = Number(usage.input_tokens ?? 0);
-    const cacheReadTokens = Number(usage.cache_read_input_tokens ?? 0);
-    const cacheWriteTokens = Number(usage.cache_creation_input_tokens ?? 0);
-    const outputTokens = Number(usage.output_tokens ?? 0);
-    const totalCheck = inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens;
-    return totalCheck > 0
-      ? { inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, totalCheck }
-      : null;
-  }
-
-  const isOpenAI =
-    usage.prompt_tokens !== undefined || usage.completion_tokens !== undefined;
-
-  if (isOpenAI) {
-    const promptTokens = Number(usage.prompt_tokens ?? 0);
-    const cachedTokens = Number(
-      usage.prompt_tokens_details?.cached_tokens ?? usage.cached_tokens ?? 0
-    );
-    const cacheWriteTokens = Number(
-      usage.prompt_tokens_details?.cache_write_tokens ?? usage.cache_creation_input_tokens ?? 0
-    );
-    const inputTokens = Math.max(0, promptTokens - cachedTokens);
-    const cacheReadTokens = cachedTokens;
-    const outputTokens = Number(usage.completion_tokens ?? 0);
-    const totalCheck = inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens;
-    return totalCheck > 0
-      ? { inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, totalCheck }
-      : null;
-  }
-
-  return null;
+  const details = usage.prompt_tokens_details ?? usage.input_tokens_details;
+  const inclusiveInput = usage.prompt_tokens !== undefined || usage.input_tokens_details !== undefined;
+  const input = usage.prompt_tokens ?? usage.input_tokens ?? 0;
+  const cacheReadTokens = details?.cached_tokens ?? usage.cache_read_input_tokens ?? usage.cached_tokens ?? 0;
+  const cacheWriteTokens = details?.cache_write_tokens ?? usage.cache_creation_input_tokens ?? 0;
+  const outputTokens = usage.completion_tokens ?? usage.output_tokens ?? 0;
+  const counts = [input, cacheReadTokens, cacheWriteTokens, outputTokens];
+  if (!counts.every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
+  const inputTokens = inclusiveInput ? input - cacheReadTokens - cacheWriteTokens : input;
+  const totalCheck = inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens;
+  if (inputTokens < 0 || totalCheck === 0 || !Number.isSafeInteger(totalCheck)) return null;
+  return { inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, totalCheck };
 }
 
 function parseSessionFile(filePath) {
@@ -179,6 +156,7 @@ function parseSessionFile(filePath) {
   const anonymousUsages = [];
   const toolUseLookup = new Map();
   const bloats = [];
+  let skipped = 0;
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i].trim();
@@ -188,6 +166,11 @@ function parseSessionFile(filePath) {
     try {
       entry = JSON.parse(line);
     } catch {
+      skipped++;
+      continue;
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      skipped++;
       continue;
     }
 
@@ -230,10 +213,11 @@ function parseSessionFile(filePath) {
 
     const rawUsage = entry.message?.usage ?? entry.usage ?? entry.result?.usage;
     const norm = normalizeUsage(rawUsage);
+    if (!norm && rawUsage != null) skipped++;
     if (norm) {
-      const model = entry.message?.model ?? entry.model ?? entry.result?.model ?? "unknown";
+      const model = entry.message?.model ?? entry.model ?? entry.result?.model;
       const record = {
-        model,
+        model: typeof model === "string" && model.trim() ? model.trim() : "unknown",
         inputTokens: norm.inputTokens,
         cacheReadTokens: norm.cacheReadTokens,
         cacheWriteTokens: norm.cacheWriteTokens,
@@ -256,7 +240,8 @@ function parseSessionFile(filePath) {
 
   return {
     usages: [...usageByMsgId.values(), ...anonymousUsages],
-    bloats
+    bloats,
+    skipped
   };
 }
 
@@ -274,24 +259,17 @@ function formatNum(n) {
 }
 
 function main() {
-  const { jsonMode, claudeRecent, files } = parseArgs(process.argv.slice(2));
+  const { jsonMode, claudeRecent, files, ratesPath } = parseArgs(process.argv.slice(2));
+  const rates = ratesPath && loadRates(ratesPath);
   const targetFiles = files.length > 0 ? files : findRecentClaudeSessions(claudeRecent ?? 5);
 
   if (targetFiles.length === 0) {
-    const msg =
-      "No JSONL transcripts found. Pass an explicit .jsonl path or run from a machine with ~/.claude/projects transcripts.";
-    if (jsonMode) {
-      process.stdout.write(JSON.stringify({ error: msg, files: [] }, null, 2) + "\n");
-    } else {
-      process.stderr.write(`[token-audit] ${msg}\n`);
-    }
-    process.exit(1);
+    throw new Error("No JSONL transcripts found. Pass an explicit .jsonl path or run from a machine with ~/.claude/projects transcripts.");
   }
 
   const missing = targetFiles.filter((f) => !existsSync(f));
   if (missing.length > 0) {
-    process.stderr.write(`[token-audit] File not found: ${missing.join(", ")}\n`);
-    process.exit(1);
+    throw new Error(`File not found: ${missing.join(", ")}`);
   }
 
   const totals = {
@@ -303,17 +281,14 @@ function main() {
   };
   const byModel = new Map();
   const allBloats = [];
-  let usedFallbackRate = false;
+  let skipped = 0;
 
   for (const file of targetFiles) {
-    const { usages, bloats } = parseSessionFile(file);
+    const { usages, bloats, skipped: skippedHere } = parseSessionFile(file);
+    skipped += skippedHere;
     allBloats.push(...bloats);
 
     for (const u of usages) {
-      const rate = getRate(u.model);
-      if (rate.isFallback) usedFallbackRate = true;
-      const cost = calcCost(u, rate);
-
       totals.calls += 1;
       totals.inputTokens += u.inputTokens;
       totals.cacheReadTokens += u.cacheReadTokens;
@@ -326,31 +301,41 @@ function main() {
         inputTokens: 0,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
-        outputTokens: 0,
-        estimatedCostUsd: 0
+        outputTokens: 0
       };
       entry.calls += 1;
       entry.inputTokens += u.inputTokens;
       entry.cacheReadTokens += u.cacheReadTokens;
       entry.cacheWriteTokens += u.cacheWriteTokens;
       entry.outputTokens += u.outputTokens;
-      entry.estimatedCostUsd += cost;
       byModel.set(u.model, entry);
     }
   }
 
   const promptDenom = totals.inputTokens + totals.cacheReadTokens + totals.cacheWriteTokens;
-  const cacheHitRatePct = promptDenom > 0 ? (totals.cacheReadTokens / promptDenom) * 100 : 0;
-  const modelList = Array.from(byModel.values()).sort(
-    (a, b) => b.estimatedCostUsd - a.estimatedCostUsd
-  );
-  const estimatedCostUsd = modelList.reduce((sum, m) => sum + m.estimatedCostUsd, 0);
+  const cacheHitRatePct = promptDenom > 0 ? (totals.cacheReadTokens / promptDenom) * 100 : null;
+  const modelList = Array.from(byModel.values(), (entry) => {
+    const name = entry.model.toLowerCase().replace(/^openrouter\//, "");
+    const rate = rates
+      ? rates.get(entry.model)
+      : EXAMPLE_RATES.find(({ id }) => id === name || id.split("/")[1] === name);
+    return { ...entry, estimatedCostUsd: rate ? calcCost(entry, rate) : null };
+  }).sort((a, b) => (b.estimatedCostUsd ?? -1) - (a.estimatedCostUsd ?? -1));
+  const unpriced = modelList.some((m) => m.estimatedCostUsd === null);
+  const estimatedCostUsd = unpriced || !totals.calls
+    ? null
+    : modelList.reduce((sum, m) => sum + m.estimatedCostUsd, 0);
   const topBloats = allBloats.sort((a, b) => b.chars - a.chars).slice(0, 5);
 
   const recommendations = [];
-  if (totals.calls > 0 && cacheHitRatePct < 60) {
+  if (skipped) {
+    recommendations.push(`Skipped ${skipped} malformed or unsupported records. Totals cover recognized usage only.`);
+  }
+  if (!totals.calls) {
+    recommendations.push("No usable token usage found. Check that the transcript includes usage records.");
+  } else if (cacheHitRatePct !== null && cacheHitRatePct < 60) {
     recommendations.push(
-      "Cache hit rate is below 60%. Pin upstream provider order in openrouter-litellm.yaml and avoid mid-task context resets."
+      "If these requests share context, check whether the repeated prompt prefix is stable and eligible for caching."
     );
   }
   if (topBloats.length > 0 && topBloats[0].chars >= 8000) {
@@ -358,29 +343,20 @@ function main() {
       `Largest tool output is ${formatNum(topBloats[0].chars)} chars (~${formatNum(topBloats[0].estTokens)} tokens) in ${topBloats[0].label}. Wrap noisy commands with run-lean.mjs and enforce context-guard.mjs.`
     );
   }
-  const tier3Calls = modelList
-    .filter((m) => /opus|fable|astra/i.test(m.model))
-    .reduce((sum, m) => sum + m.calls, 0);
-  if (totals.calls > 0 && tier3Calls / totals.calls > 0.25) {
-    recommendations.push(
-      `Tier 3 models account for ${Math.round((tier3Calls / totals.calls) * 100)}% of calls (target <= 10%). Offload exploration to scout and implementation to builder.`
-    );
-  }
   if (recommendations.length === 0) {
-    recommendations.push("Healthy token profile — cache locality and tool-result sizes look lean.");
+    recommendations.push("No issues detected in the available usage data.");
   }
 
   const report = {
     files: targetFiles,
     totals,
-    cacheHitRatePct: Number(cacheHitRatePct.toFixed(1)),
-    estimatedCostUsd: Number(estimatedCostUsd.toFixed(4)),
-    pricingNote: usedFallbackRate
-      ? "Approximate Dec 2026 USD rates (fallback mid-tier rate applied to unrecognized model IDs)."
-      : "Approximate Dec 2026 USD rates.",
+    cacheHitRatePct: cacheHitRatePct === null ? null : Number(cacheHitRatePct.toFixed(1)),
+    estimatedCostUsd: estimatedCostUsd === null ? null : Number(estimatedCostUsd.toFixed(4)),
+    pricingNote: (rates ? "Using your rate file." : "Illustrative USD rates, not provider billing. Use --rates for your own prices.") +
+      (unpriced ? " Total unavailable: no rate for one or more model IDs." : ""),
     byModel: modelList.map((m) => ({
       ...m,
-      estimatedCostUsd: Number(m.estimatedCostUsd.toFixed(4))
+      estimatedCostUsd: m.estimatedCostUsd === null ? null : Number(m.estimatedCostUsd.toFixed(4))
     })),
     topBloats,
     recommendations
@@ -399,22 +375,24 @@ function main() {
     `Cache read        : ${formatNum(totals.cacheReadTokens)} tokens`,
     `Cache write       : ${formatNum(totals.cacheWriteTokens)} tokens`,
     `Output            : ${formatNum(totals.outputTokens)} tokens`,
-    `Cache Hit Rate    : ${report.cacheHitRatePct.toFixed(1)}%`,
-    `Estimated Cost    : $${report.estimatedCostUsd.toFixed(4)} USD (approx. Dec 2026 rates)`,
+    `Cache Hit Rate    : ${cacheHitRatePct === null ? "unavailable" : `${cacheHitRatePct.toFixed(1)}%`}`,
+    `Estimated Cost    : ${estimatedCostUsd === null ? "unavailable" : `$${estimatedCostUsd.toFixed(4)} USD`}`,
+    report.pricingNote,
     ""
   ];
 
   if (modelList.length > 0) {
     lines.push("By Model:");
     for (const m of modelList) {
+      const price = m.estimatedCostUsd === null ? "unavailable" : `$${m.estimatedCostUsd.toFixed(4)}`;
       lines.push(
-        `  - ${m.model}: ${m.calls} calls | $${m.estimatedCostUsd.toFixed(4)} | in=${formatNum(m.inputTokens)} cache_r=${formatNum(m.cacheReadTokens)} out=${formatNum(m.outputTokens)}`
+        `  - ${m.model}: ${m.calls} calls | ${price} | in=${formatNum(m.inputTokens)} cache_r=${formatNum(m.cacheReadTokens)} cache_w=${formatNum(m.cacheWriteTokens)} out=${formatNum(m.outputTokens)}`
       );
     }
     lines.push("");
   }
 
-  lines.push("Top 5 Context Bloats:");
+  lines.push("Largest tool results:");
   if (topBloats.length === 0) {
     lines.push("  (no tool_result entries recorded)");
   } else {
@@ -433,4 +411,13 @@ function main() {
   process.stdout.write(lines.join("\n") + "\n");
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  if (process.argv.includes("--json")) {
+    process.stdout.write(JSON.stringify({ error: err.message, files: [] }, null, 2) + "\n");
+  } else {
+    process.stderr.write(`[token-audit] ${err.message}\n`);
+  }
+  process.exitCode = 1;
+}

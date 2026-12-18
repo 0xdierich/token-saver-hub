@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="6" fill="#09090B" />
-  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="5.25" stroke="#27272A" stroke-width="1.5" />
-  <path d="M9.5 11.25L14.5 16L9.5 20.75" stroke="#34D399" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter" />
-  <path d="M16.5 20.75H22.5" stroke="#F4F4F5" stroke-width="2.25" stroke-linecap="square" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 18" shape-rendering="crispEdges">
+  <path fill="#21173d" d="M3 1h14v1h2v2h1v12h-2v1H2v-1H0V4h1V2h2z"/>
+  <path fill="#a98aff" d="M3 2h14v1h1v1h1v4H1V4h1V3h1zM1 10h18v5H1z"/>
+  <path fill="#6646b7" d="M1 6h18v2H1zm1 7h16v2H2zM5 3h1v5H5zm9 0h1v5h-1zM5 10h1v5H5zm9 0h1v5h-1z"/>
+  <path fill="#efe5ff" d="M3 2h14v1H3zM2 3h1v2H2zm1 1h14v1H3zM1 10h18v1H1z"/>
+  <path fill="#241634" d="M7 7h6v6H7z"/>
+  <path fill="#ffbf69" d="M8 8h4v4H8z"/>
+  <path fill="#fff2af" d="M8 8h4v1H8z"/>
+  <path fill="#482333" d="M9 9h2v2H9z"/>
 </svg>

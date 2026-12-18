@@ -31,7 +31,7 @@ async function collectFiles(dir, baseDir = dir) {
     }
   }
 
-  return files.sort((a, b) => a.relPath.localeCompare(b.relPath));
+  return files.sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
 }
 
 async function buildKits() {
@@ -59,6 +59,8 @@ async function buildKits() {
     for (const file of files) {
       const content = await readFile(file.fullPath);
       zip.file(`${slug}/${file.relPath}`, content, {
+        date: new Date("2000-01-01T00:00:00Z"),
+        createFolders: false,
         unixPermissions: file.unixPermissions
       });
     }
@@ -82,8 +84,8 @@ async function buildKits() {
           await copyFile(srcPath, path.join(downloadsDir, standaloneName));
           standaloneCopies.push(standaloneName);
         }
-      } catch {
-        // Optional standalone artifact not present in this kit
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
       }
     }
 

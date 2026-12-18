@@ -36,19 +36,10 @@ function parseArgs(argv) {
       printUsage();
       process.exit(0);
     }
-    if (arg === "--max-lines") {
-      const next = Number.parseInt(argv[i + 1] ?? "", 10);
-      if (!Number.isFinite(next) || next < 10) {
-        process.stderr.write("[run-lean] --max-lines must be an integer >= 10\n");
-        process.exit(2);
-      }
-      maxLines = next;
-      i += 2;
-      continue;
-    }
-    if (arg.startsWith("--max-lines=")) {
-      const next = Number.parseInt(arg.slice("--max-lines=".length), 10);
-      if (!Number.isFinite(next) || next < 10) {
+    if (arg === "--max-lines" || arg.startsWith("--max-lines=")) {
+      const value = arg === "--max-lines" ? argv[++i] : arg.slice("--max-lines=".length);
+      const next = Number(value);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(next) || next < 10) {
         process.stderr.write("[run-lean] --max-lines must be an integer >= 10\n");
         process.exit(2);
       }
@@ -70,7 +61,7 @@ function parseArgs(argv) {
 
 function cleanLines(rawText) {
   const stripped = rawText.replace(ANSI_RE, "");
-  const rawLines = stripped.split("\n").map((line) => {
+  const rawLines = stripped.split(/\r?\n/).map((line) => {
     const parts = line.split("\r");
     return parts[parts.length - 1].replace(/\s+$/, "");
   });
@@ -128,7 +119,7 @@ function extractFailureLines(lines, budget) {
 }
 
 const { maxLines, cmdParts } = parseArgs(process.argv.slice(2));
-const rawCmdDisplay = cmdParts.join(" ");
+const rawCmdDisplay = cmdParts.join(" ").replace(/\s+/g, " ");
 const cmdDisplay =
   rawCmdDisplay.length > 100 ? rawCmdDisplay.slice(0, 97) + "..." : rawCmdDisplay;
 const startMs = Date.now();
@@ -157,40 +148,43 @@ child.on("error", (err) => {
 
 child.on("close", (code, signal) => {
   const durationMs = Date.now() - startMs;
-  const fullOutput = Buffer.concat(chunks).toString("utf8");
+  const rawOutput = Buffer.concat(chunks);
+  const fullOutput = rawOutput.toString("utf8");
   const logPath = path.join(os.tmpdir(), `run-lean-${Date.now()}-${process.pid}.log`);
+  const totalRawLines = fullOutput.split("\n").length - (fullOutput.endsWith("\n") || !fullOutput ? 1 : 0);
+  let logStatus;
 
   try {
-    writeFileSync(logPath, fullOutput, "utf8");
-  } catch {
-    // Non-fatal if tmpdir is unwritable
+    writeFileSync(logPath, rawOutput, { flag: "wx", mode: 0o600 });
+    logStatus = `[run-lean] Full log (${totalRawLines} lines): ${logPath}`;
+  } catch (err) {
+    logStatus = `[run-lean] Full log not saved (${err.code ?? "write failed"})`;
   }
 
-  const totalRawLines = fullOutput.length === 0 ? 0 : fullOutput.split("\n").length;
   const cleaned = cleanLines(fullOutput);
-  const exitCode = code ?? (signal ? 128 : 1);
+  const exitCode = code ?? (signal ? 128 + (os.constants.signals[signal] ?? 0) : 1);
+  process.exitCode = exitCode;
+  const bodyBudget = maxLines - 2;
 
   if (exitCode === 0) {
     const meaningful = cleaned.filter(
-      (line) => line.trim().length > 0 && !PROGRESS_NOISE_RE.test(line)
+      (line) => line.trim().length > 0 && !PROGRESS_NOISE_RE.test(line) && !NODE_MODULES_FRAME_RE.test(line)
     );
-    const tail = meaningful.slice(-12);
+    const tail = meaningful.slice(-Math.min(12, bodyBudget));
     const out = [
       `[run-lean] OK (exit 0, ${durationMs}ms) — ${cmdDisplay}`,
       ...tail,
-      `[run-lean] Full log (${totalRawLines} lines): ${logPath}`
+      logStatus
     ];
     process.stdout.write(out.join("\n") + "\n");
-    process.exit(0);
+    return;
   }
 
-  const bodyBudget = Math.max(4, maxLines - 2);
   const failureBody = extractFailureLines(cleaned, bodyBudget);
   const out = [
-    `[run-lean] FAILED (exit ${exitCode}, ${durationMs}ms) — ${cmdDisplay}`,
+    `[run-lean] FAILED (exit ${exitCode}, ${signal ? `${signal}, ` : ""}${durationMs}ms) — ${cmdDisplay}`,
     ...failureBody,
-    `[run-lean] Full log (${totalRawLines} lines): ${logPath}`
+    logStatus
   ];
   process.stdout.write(out.join("\n") + "\n");
-  process.exit(exitCode);
 });
