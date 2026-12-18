@@ -73,3 +73,7 @@ litellm --config configs/openrouter-litellm.yaml --host 127.0.0.1 --port 4000
 ```
 
 Set a hard USD spend limit on your key at `openrouter.ai/settings/keys`, and see `configs/local-tier1-guide.md` to run `tier1-scout` free on an 8–24 GB local GPU.
+
+---
+
+Source: [0xdierich/token-saver-hub](https://github.com/0xdierich/token-saver-hub) · Built by [@0xdierich](https://x.com/0xdierich)

@@ -1,60 +1,12 @@
-export type PostUrlDiagnosis =
-  | { ok: true }
-  | { ok: false; code: "EMPTY" | "DOMAIN" | "PATH" | "POST_ID"; message: string };
+export {
+  diagnosePostUrl,
+  isValidPostUrl,
+  verifyTweetLink
+} from "./verifyTweetLink";
+export type { PostUrlDiagnosis } from "./verifyTweetLink";
 
 export function getUnlockStorageKey(packId: string): string {
   return `unlocked_pack_${packId}`;
-}
-
-export function isValidPostUrl(rawInput: string, postId: string): boolean {
-  const trimmed = rawInput.trim();
-  if (!trimmed || !postId) return false;
-  const escapedId = postId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(
-    `^(?:https?:\\/\\/)?(?:(?:www|mobile)\\.)?(?:x\\.com|twitter\\.com)\\/.+\\/status\\/${escapedId}(?:\\/?(?:[?#].*)?)?$`,
-    "i"
-  );
-  return pattern.test(trimmed);
-}
-
-export function diagnosePostUrl(rawInput: string, postId: string): PostUrlDiagnosis {
-  const trimmed = rawInput.trim();
-  if (!trimmed) {
-    return {
-      ok: false,
-      code: "EMPTY",
-      message: "Paste the X post link to continue."
-    };
-  }
-
-  const domainPattern = /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)(?:\/|$)/i;
-  if (!domainPattern.test(trimmed)) {
-    return {
-      ok: false,
-      code: "DOMAIN",
-      message: "Paste a valid x.com or twitter.com post link."
-    };
-  }
-
-  const statusPattern =
-    /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com)\/.+\/status\/(\d+)(?:\/?(?:[?#].*)?)?$/i;
-  if (!statusPattern.test(trimmed)) {
-    return {
-      ok: false,
-      code: "PATH",
-      message: "That link isn't a post URL — use Share → Copy link on the post."
-    };
-  }
-
-  if (!isValidPostUrl(trimmed, postId)) {
-    return {
-      ok: false,
-      code: "POST_ID",
-      message: "That link doesn't match the target X post — use Share → Copy link on the post."
-    };
-  }
-
-  return { ok: true };
 }
 
 export function readUnlockState(packId: string): boolean {
