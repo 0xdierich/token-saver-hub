@@ -106,8 +106,15 @@ function checkDuplicateRead(resolvedPath, displayPath, offset, limit, mtimeMs, s
       normOffset === null && normLimit === null
         ? "full file"
         : `offset=${normOffset ?? 1}, limit=${normLimit ?? "eof"}`;
-    process.stderr.write(
-      `NOTE: duplicate unchanged Read of ${displayPath} (${rangeDesc}). Reuse prior context instead of re-reading.\n`
+    const message = `NOTE: duplicate unchanged Read of ${displayPath} (${rangeDesc}). Reuse prior context instead of re-reading.`;
+    process.stdout.write(
+      JSON.stringify({
+        systemMessage: message,
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          additionalContext: message
+        }
+      }) + "\n"
     );
   }
 }

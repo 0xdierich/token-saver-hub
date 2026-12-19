@@ -13,8 +13,46 @@ const EXAMPLE_RATES = [
   { id: "openai/gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.1 },
   { id: "openai/gpt-6.2-sol", input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.0 },
   { id: "deepseek/deepseek-v4.1-flash-1214", input: 0.034, output: 0.46, cacheRead: 0.009, cacheWrite: 0.034 },
-  { id: "qwen/qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.1, cacheWrite: 0.3 }
+  { id: "qwen/qwen3-coder", input: 0.3, output: 1.0, cacheRead: 0.1, cacheWrite: 0.3 },
+  { id: "anthropic/claude-opus-4-6", input: 5.0, output: 25.0, cacheRead: 0.5, cacheWrite: 6.25 },
+  { id: "anthropic/claude-opus-4-5", input: 5.0, output: 25.0, cacheRead: 0.5, cacheWrite: 6.25 },
+  { id: "anthropic/claude-opus-4-1", input: 15.0, output: 75.0, cacheRead: 1.5, cacheWrite: 18.75 },
+  { id: "anthropic/claude-opus-4", input: 15.0, output: 75.0, cacheRead: 1.5, cacheWrite: 18.75 },
+  { id: "anthropic/claude-sonnet-4-6", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.75 },
+  { id: "anthropic/claude-sonnet-4-5", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.75 },
+  { id: "anthropic/claude-sonnet-4", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.75 },
+  { id: "anthropic/claude-3-7-sonnet", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.75 },
+  { id: "anthropic/claude-3-5-sonnet", input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.75 },
+  { id: "anthropic/claude-haiku-4-5", input: 1.0, output: 5.0, cacheRead: 0.1, cacheWrite: 1.25 },
+  { id: "anthropic/claude-3-5-haiku", input: 0.8, output: 4.0, cacheRead: 0.08, cacheWrite: 1.0 },
+  { id: "openai/gpt-5", input: 1.25, output: 10.0, cacheRead: 0.125, cacheWrite: 1.25 },
+  { id: "openai/gpt-5-mini", input: 0.25, output: 2.0, cacheRead: 0.025, cacheWrite: 0.25 },
+  { id: "openai/gpt-4.1", input: 2.0, output: 8.0, cacheRead: 0.5, cacheWrite: 2.0 },
+  { id: "openai/gpt-4.1-mini", input: 0.4, output: 1.6, cacheRead: 0.1, cacheWrite: 0.4 },
+  { id: "openai/gpt-4o", input: 2.5, output: 10.0, cacheRead: 1.25, cacheWrite: 2.5 },
+  { id: "openai/gpt-4o-mini", input: 0.15, output: 0.6, cacheRead: 0.075, cacheWrite: 0.15 },
+  { id: "openai/o3", input: 2.0, output: 8.0, cacheRead: 0.5, cacheWrite: 2.0 },
+  { id: "openai/o4-mini", input: 1.1, output: 4.4, cacheRead: 0.275, cacheWrite: 1.1 }
 ];
+
+const SNAPSHOT_SUFFIX_RE = /^(?:\d{8}|\d{4}-\d{2}-\d{2}|\d{4}|latest)$/;
+
+function matchExampleRate(name) {
+  const exact = EXAMPLE_RATES.find(({ id }) => id === name || id.split("/")[1] === name);
+  if (exact) return exact;
+  let best = null;
+  let bestLen = 0;
+  for (const rate of EXAMPLE_RATES) {
+    const shortId = rate.id.split("/")[1];
+    for (const key of [rate.id, shortId]) {
+      if (name.startsWith(key + "-") && key.length > bestLen && SNAPSHOT_SUFFIX_RE.test(name.slice(key.length + 1))) {
+        best = rate;
+        bestLen = key.length;
+      }
+    }
+  }
+  return best;
+}
 
 function loadRates(file) {
   const rates = JSON.parse(readFileSync(file, "utf8"));
@@ -49,9 +87,11 @@ function parseArgs(argv) {
       jsonMode = true;
       continue;
     }
-    if (arg === "--rates") {
-      ratesPath = argv[++i];
-      if (!ratesPath || ratesPath.startsWith("-")) throw new Error("--rates requires a JSON file path");
+    if (arg === "--rates" || arg.startsWith("--rates=")) {
+      ratesPath = arg === "--rates" ? argv[++i] : arg.slice("--rates=".length);
+      if (!ratesPath || (arg === "--rates" && ratesPath.startsWith("-"))) {
+        throw new Error("--rates requires a JSON file path");
+      }
       continue;
     }
     if (arg === "--claude-recent" || arg.startsWith("--claude-recent=")) {
@@ -318,7 +358,7 @@ function main() {
     const name = entry.model.toLowerCase().replace(/^openrouter\//, "");
     const rate = rates
       ? rates.get(entry.model)
-      : EXAMPLE_RATES.find(({ id }) => id === name || id.split("/")[1] === name);
+      : matchExampleRate(name);
     return { ...entry, estimatedCostUsd: rate ? calcCost(entry, rate) : null };
   }).sort((a, b) => (b.estimatedCostUsd ?? -1) - (a.estimatedCostUsd ?? -1));
   const unpriced = modelList.some((m) => m.estimatedCostUsd === null);

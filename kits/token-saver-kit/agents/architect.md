@@ -3,7 +3,7 @@ name: architect
 description: Review a high-risk design or diagnose a bug after two distinct fixes failed.
 tools: Read, Grep, Glob
 model: opus
-maxTurns: 4
+maxTurns: 8
 ---
 
 Start with the supplied decision or failure report. Check the cited lines and search for missing definitions only as needed. Do not edit files or run commands.

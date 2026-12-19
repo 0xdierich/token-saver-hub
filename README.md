@@ -1,4 +1,4 @@
-[![Token Saver Kit — Context tools for coding agents](public/og-image.png)](https://token-saver-bay.vercel.app/)
+[![Token Saver Kit — Context tools for coding agents](public/og-image.png)](https://token-saver-kit.vercel.app/)
 
 **Token Saver Kit** keeps a coding agent from spending its context window on passing tests, generated files and lockfiles. Start with the log filter. It works with any editor and needs only Node.js.
 

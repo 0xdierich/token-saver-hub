@@ -25,12 +25,12 @@
       },
       {
         "name": "Three Claude Code agents",
-        "path": "agents/scout.md",
+        "path": "agents/",
         "description": "Ask Scout to locate the code, Builder to edit it, and Architect to review a hard problem."
       },
       {
         "name": "Five slash commands",
-        "path": "commands/handoff.md",
+        "path": "commands/",
         "description": "Use /scout, /build, /escalate, /audit and /handoff in Claude Code. The handoff saves a short note for the next session."
       },
       {
@@ -45,13 +45,27 @@
       }
     ],
     "downloadZipUrl": "/downloads/token-saver-kit.zip",
+    "downloadZipSize": "102 KB",
     "downloadMdUrl": "/downloads/context-diet.skill.md",
     "downloadPdfUrl": "/downloads/routing-cheatsheet.pdf",
-    "agentInstallPrompt": "Set up Token Saver Kit in this project. Use my extracted token-saver-kit folder, or clone {{repoUrl}} into a new temporary directory and use kits/token-saver-kit. Review install.mjs and the hooks first. Choose the matching target (claude, cursor or generic). From the project root run node <kit>/install.mjs --dry-run --target <target> --dir . and show me which files would change, including conflicts. Wait for my approval before running the same command without --dry-run. Preserve existing project rules. Run node <kit>/scripts/test-kit.mjs and report the results.",
+    "agentInstallPrompt": "Set up Token Saver Kit in this project:\n1. Use my extracted token-saver-kit folder, or clone {{repoUrl}} into a new temporary directory and use kits/token-saver-kit.\n2. Review install.mjs and the hooks first, then choose the right target (claude, cursor, generic, or all).\n3. From the project root, run: node <kit>/install.mjs --dry-run --target <target> --dir \".\" and show me every file that would change or conflict.\n4. Wait for my approval before running the same command without --dry-run (preserve existing project rules).\n5. Verify with node <kit>/scripts/test-kit.mjs and node .token-saver/scripts/run-lean.mjs -- node --version, then delete any temporary cloned folder and report the results.",
     "setupSteps": [
-      "node install.mjs --target claude --dir /path/to/project --dry-run",
-      "node install.mjs --target claude --dir /path/to/project",
-      "node scripts/test-kit.mjs"
+      {
+        "label": "1. Preview (from the extracted kit folder)",
+        "command": "node install.mjs --target claude --dir \"/path/to/project\" --dry-run"
+      },
+      {
+        "label": "2. Install (from the extracted kit folder)",
+        "command": "node install.mjs --target claude --dir \"/path/to/project\""
+      },
+      {
+        "label": "3. Self-test the kit (from the extracted kit folder)",
+        "command": "node scripts/test-kit.mjs"
+      },
+      {
+        "label": "4. Verify install (from your project root)",
+        "command": "node .token-saver/scripts/run-lean.mjs -- node --version"
+      }
     ],
     "testPrompt": "Find the test for a single function in this project. Show me which files and line ranges you need, then run the test through node .token-saver/scripts/run-lean.mjs -- <command>. Report the exit code and the path to the full log. Don’t edit any files."
   }

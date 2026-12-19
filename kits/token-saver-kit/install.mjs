@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -78,7 +78,13 @@ function parseArgs(argv) {
     process.exit(2);
   }
 
-  return { target, dir: path.resolve(dir), dryRun };
+  const resolvedDir = path.resolve(dir);
+  if (!existsSync(resolvedDir) || !statSync(resolvedDir).isDirectory()) {
+    process.stderr.write(`[install] Target directory does not exist: ${resolvedDir}\n`);
+    process.exit(2);
+  }
+
+  return { target, dir: resolvedDir, dryRun };
 }
 
 function stripFrontmatter(markdown) {

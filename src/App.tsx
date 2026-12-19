@@ -28,7 +28,7 @@ export function App() {
       </picture>
       <header className="masthead flex items-center justify-between">
         <a className="creator flex items-center gap-2" href={`https://x.com/${pack.xHandle}`} target="_blank" rel="noreferrer">
-          <img src="/favicon.svg" width="34" height="31" alt="" />
+          <img src="/creator-avatar.webp" width="30" height="30" alt="" />
           @{pack.xHandle}
         </a>
         <nav className="flex items-center gap-6" aria-label="Kit links">
@@ -40,7 +40,7 @@ export function App() {
           </a>
         </nav>
       </header>
-      <main className="mx-auto max-w-2xl">
+      <main className="mx-auto max-w-4xl">
         <div className="intro">
           <h1>{pack.title}</h1>
           <p>{pack.subtitle}</p>
