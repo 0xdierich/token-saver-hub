@@ -625,6 +625,16 @@ try {
     const eqRes = runCli(AUDIT_PATH, [fixture, `--rates=${ratesFile}`, "--json"]);
     assert.equal(eqRes.status, 0, eqRes.stderr);
     assert.equal(JSON.parse(eqRes.stdout).estimatedCostUsd, 3.5);
+    const variantFixture = path.join(tmpDir, "variant-models.jsonl");
+    writeFileSync(variantFixture, [
+      { id: "v1", model: "gpt-5-pro", usage: { prompt_tokens: 1000000, completion_tokens: 0 } },
+      { id: "v2", model: "o3-pro", usage: { prompt_tokens: 1000000, completion_tokens: 0 } }
+    ].map((r) => JSON.stringify(r)).join("\n") + "\n");
+    const varRes = runCli(AUDIT_PATH, [variantFixture, "--json"]);
+    assert.equal(varRes.status, 0, varRes.stderr);
+    const varReport = JSON.parse(varRes.stdout);
+    assert.equal(varReport.estimatedCostUsd, null);
+    assert.deepEqual(varReport.byModel.map((m) => m.estimatedCostUsd), [null, null]);
   });
 
   runTest("23. install exits with error when --dir target directory does not exist", () => {

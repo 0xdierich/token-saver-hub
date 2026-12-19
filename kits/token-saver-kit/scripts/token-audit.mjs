@@ -35,6 +35,8 @@ const EXAMPLE_RATES = [
   { id: "openai/o4-mini", input: 1.1, output: 4.4, cacheRead: 0.275, cacheWrite: 1.1 }
 ];
 
+const SNAPSHOT_SUFFIX_RE = /^(?:\d{8}|\d{4}-\d{2}-\d{2}|\d{4}|latest)$/;
+
 function matchExampleRate(name) {
   const exact = EXAMPLE_RATES.find(({ id }) => id === name || id.split("/")[1] === name);
   if (exact) return exact;
@@ -43,7 +45,7 @@ function matchExampleRate(name) {
   for (const rate of EXAMPLE_RATES) {
     const shortId = rate.id.split("/")[1];
     for (const key of [rate.id, shortId]) {
-      if (name.startsWith(key + "-") && key.length > bestLen) {
+      if (name.startsWith(key + "-") && key.length > bestLen && SNAPSHOT_SUFFIX_RE.test(name.slice(key.length + 1))) {
         best = rate;
         bestLen = key.length;
       }
