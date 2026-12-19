@@ -14,7 +14,7 @@
 
 > [!IMPORTANT]
 > **Put your coding agent on a context diet.**
-> Token Saver Kit stops coding agents from burning their context window on passing tests, generated build output, and lockfiles. Start with the log filter — it works in any editor and needs only Node.js.
+> Token Saver Kit stops coding agents from burning their context window on passing tests, generated build output, and lockfiles. Start with the log filter. it works in any editor and needs only Node.js.
 
 ## See what the agent gets
 
