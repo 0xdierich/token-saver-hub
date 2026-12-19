@@ -17,9 +17,6 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: Props) {
   const panel = useRef<HTMLElement>(null);
   const step = unlocked ? 2 : 1;
   const previous = useRef(step);
-  const profile = `https://x.com/${pack.xHandle}`;
-  const fixedPost = !["", "*"].includes(pack.postId.trim());
-  const postUrl = fixedPost ? `${profile}/status/${pack.postId}` : profile;
 
   useEffect(() => {
     if (previous.current !== step) {
@@ -62,12 +59,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: Props) {
         {step === 1 ? (
           <form onSubmit={e => { e.preventDefault(); validate(url); }}>
             <h2 id="step-title"><label htmlFor="post">Paste the X post link</label></h2>
-            <p className="hint">
-              Copy the link to{" "}
-              <a className="inline-link" href={postUrl} target="_blank" rel="noreferrer">
-                this X post <Icon name="external" size={13} />
-              </a>
-            </p>
+            <p className="hint">On the X post, tap <strong>Share → Copy link</strong> and paste it below.</p>
             <div className={error ? "field invalid" : "field"}>
               <Icon name="link" />
               <input id="post" ref={input} inputMode="url" autoComplete="off" spellCheck={false}
