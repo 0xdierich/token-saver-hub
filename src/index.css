@@ -65,7 +65,7 @@ svg { flex-shrink: 0; }
 .github:hover, .field button:hover, .close:hover { background-color: #ffffff18; }
 .github svg:last-child { color: var(--muted); }
 main { width: 100%; }
-.intro { text-align: center; height: calc(var(--art-height) * .69 - 88px); padding-top: clamp(26px, 3vw, 62px); }
+.intro { text-align: center; height: calc(var(--art-height) * .59 - 88px); padding-top: clamp(36px, 4.2vw, 74px); }
 h1 {
   font: 400 clamp(72px, 6.4vw, 112px)/.94 Jersey, monospace;
   color: #faf6ff;
@@ -75,7 +75,7 @@ h1 {
 .intro p {
   font-size: clamp(17px, 1.38vw, 21px);
   line-height: 1.5;
-  margin: 18px auto 0;
+  margin: 14px auto 0;
   color: #e4e0fa;
   max-width: 25em;
   text-wrap: balance;
@@ -188,7 +188,7 @@ output { border-top: 1px solid var(--border); padding-top: 14px; overflow-wrap: 
 output strong { color: var(--accent); font-size: 22px; }
 
 @media (min-width: 681px) and (max-width: 1140px) {
-  .intro { height: 328px; padding-top: 18px; }
+  .intro { height: 268px; padding-top: 32px; }
   .valley { object-fit: cover; object-position: 49% bottom; }
   .page::before { background: radial-gradient(ellipse 46% 32% at 50% 40%, #0c0e21e8, transparent); }
 }
@@ -202,7 +202,7 @@ output strong { color: var(--accent); font-size: 22px; }
   .github { padding: 6px 8px; gap: 5px; }
   .github svg:last-child { display: none; }
   .sample-link { gap: 3px; }
-  .intro { height: calc(var(--art-height) * .94 - 62px); padding-top: 26px; }
+  .intro { height: calc(var(--art-height) * .90 - 62px); padding-top: 38px; }
   h1 { font-size: clamp(50px, 14.2vw, 82px); white-space: normal; }
   .intro p { font-size: 15px; max-width: 355px; margin-top: 12px; }
   .steps { font-size: 12px; padding: 16px 18px; }
