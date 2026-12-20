@@ -77,7 +77,7 @@ export function UnlockFlow({ pack, unlocked, onUnlock }: Props) {
             {error && <p id="error" role="alert">{error}</p>}
             <button className="primary" type="submit">Continue <Icon name="arrow" /></button>
           </form>
-        ) : <UnlockedView pack={pack} />}
+        ) : <UnlockedView pack={pack} badgeLabel="Unlocked" />}
       </div>
     </section>
   );

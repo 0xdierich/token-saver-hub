@@ -4,9 +4,11 @@
     "slug": "token-saver-kit",
     "title": "Token Saver Kit",
     "subtitle": "Put your coding agent on a context diet.",
+    "gated": false,
     "postId": "",
     "xHandle": "0xdierich",
     "repoUrl": "https://github.com/0xdierich/token-saver-hub",
+    "zipFileCount": 20,
     "fileList": [
       {
         "name": "Test log filter",
@@ -48,24 +50,12 @@
     "downloadZipSize": "102 KB",
     "downloadMdUrl": "/downloads/context-diet.skill.md",
     "downloadPdfUrl": "/downloads/routing-cheatsheet.pdf",
-    "agentInstallPrompt": "Set up Token Saver Kit in this project:\n1. Use my extracted token-saver-kit folder, or clone {{repoUrl}} into a new temporary directory and use kits/token-saver-kit.\n2. Review install.mjs and the hooks first, then choose the right target (claude, cursor, generic, or all).\n3. From the project root, run: node <kit>/install.mjs --dry-run --target <target> --dir \".\" and show me every file that would change or conflict.\n4. Wait for my approval before running the same command without --dry-run (preserve existing project rules).\n5. Verify with node <kit>/scripts/test-kit.mjs and node .token-saver/scripts/run-lean.mjs -- node --version, then delete any temporary cloned folder and report the results.",
+    "agentInstallPrompt": "Install Token Saver Kit into this repository cleanly:\n1. Clone https://github.com/0xdierich/token-saver-hub (depth 1) into /tmp/token-saver-kit (or use my local unzipped token-saver-kit folder if present).\n2. From this repository's root, run `node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --dry-run --target all --dir .` first and summarize every file it will add or update.\n3. Run `node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --target <claude|cursor|generic|all> --dir .` matching my active environment (never overwrite an existing root AGENTS.md).\n4. Run `node /tmp/token-saver-kit/kits/token-saver-kit/scripts/test-kit.mjs` to verify 14/14 self-tests pass, delete `/tmp/token-saver-kit`, and report what was installed plus the test summary.",
     "setupSteps": [
-      {
-        "label": "1. Preview (from the extracted kit folder)",
-        "command": "node install.mjs --target claude --dir \"/path/to/project\" --dry-run"
-      },
-      {
-        "label": "2. Install (from the extracted kit folder)",
-        "command": "node install.mjs --target claude --dir \"/path/to/project\""
-      },
-      {
-        "label": "3. Self-test the kit (from the extracted kit folder)",
-        "command": "node scripts/test-kit.mjs"
-      },
-      {
-        "label": "4. Verify install (from your project root)",
-        "command": "node .token-saver/scripts/run-lean.mjs -- node --version"
-      }
+      "git clone --depth 1 https://github.com/0xdierich/token-saver-hub /tmp/token-saver-kit",
+      "node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --dry-run --target all --dir .",
+      "node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --target all --dir .",
+      "node /tmp/token-saver-kit/kits/token-saver-kit/scripts/test-kit.mjs"
     ],
     "testPrompt": "Find the test for a single function in this project. Show me which files and line ranges you need, then run the test through node .token-saver/scripts/run-lean.mjs -- <command>. Report the exit code and the path to the full log. Don’t edit any files."
   }

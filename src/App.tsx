@@ -1,20 +1,25 @@
 import { useState } from "react";
-import packs from "./data/packs.json";
+import packsData from "./data/packs.json";
+import type { Pack } from "./types/pack";
+import { OpenPackHub } from "./components/OpenPackHub";
 import { UnlockFlow } from "./components/UnlockFlow";
 import { Icon } from "./components/Icon";
 import { Details, type View } from "./components/Details";
 import { readUnlockState, writeUnlockState } from "./utils/unlock";
 
+const packs = packsData as Pack[];
 const params = new URLSearchParams(window.location.search);
 const pack = packs.find(item => item.slug === params.get("pack")) ?? packs[0];
 if (pack !== packs[0]) document.title = pack.title;
 
 export function App() {
-  const [unlocked, setUnlocked] = useState(() => readUnlockState(pack.id));
+  const isGated = pack.gated === true;
+  const [unlocked, setUnlocked] = useState(() => (isGated ? readUnlockState(pack.id) : true));
   const [view, setView] = useState<View | null>(null);
   const [reset, setReset] = useState(0);
 
   function save(value: boolean) {
+    if (!isGated) return;
     writeUnlockState(pack.id, value);
     setUnlocked(value);
     if (!value) setReset(n => n + 1);
@@ -46,7 +51,11 @@ export function App() {
           <p>{pack.subtitle}</p>
         </div>
         <div className="workspace mx-auto">
-          <UnlockFlow key={reset} pack={pack} unlocked={unlocked} onUnlock={() => save(true)} />
+          {isGated ? (
+            <UnlockFlow key={reset} pack={pack} unlocked={unlocked} onUnlock={() => save(true)} />
+          ) : (
+            <OpenPackHub pack={pack} />
+          )}
           <nav className="explore" aria-label="Explore the kit">
             <button onClick={() => setView("contents")}><Icon name="folder" /> What's inside</button>
             <button onClick={() => setView("cost")}><Icon name="calculator" /> Cost calculator</button>
@@ -56,7 +65,7 @@ export function App() {
       <footer>
         Node.js LTS <span>·</span> Zero dependencies <span>·</span>
         <a href={`${pack.repoUrl}/blob/main/LICENSE`} target="_blank" rel="noreferrer">MIT license</a>
-        {params.get("debug") === "1" && <button onClick={() => save(false)}>Reset</button>}
+        {isGated && params.get("debug") === "1" && <button onClick={() => save(false)}>Reset</button>}
       </footer>
       {view && <Details view={view} pack={pack} onClose={() => setView(null)} />}
     </div>

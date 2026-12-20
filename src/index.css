@@ -25,7 +25,7 @@
 }
 button, summary { cursor: pointer; }
 button, a, summary { transition: color .15s, background-color .15s, border-color .15s; }
-button, .github, .inline-link, .primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+button, .github, .inline-link, .primary, .chip-btn, .secondary-btn, .meta-github { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 button:hover, a:hover, summary:hover { color: #fff; }
 :is(a, button, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 svg { flex-shrink: 0; }
@@ -62,7 +62,7 @@ svg { flex-shrink: 0; }
 .creator img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1.5px solid #bba8ff66; }
 .sample-link { color: #d3d2e5; min-height: 40px; }
 .github { border: 1px solid #ffffff35; background: #ffffff09; border-radius: 9px; padding: 8px 13px; }
-.github:hover, .field button:hover, .close:hover { background-color: #ffffff18; }
+.github:hover, .field button:hover, .close:hover, .chip-btn:hover, .cli-copy:hover, .secondary-btn:hover { background-color: #ffffff18; border-color: #ffffff30; }
 .github svg:last-child { color: var(--muted); }
 main { width: 100%; }
 .intro { text-align: center; height: calc(var(--art-height) * .59 - 88px); padding-top: clamp(36px, 4.2vw, 74px); }
@@ -81,7 +81,7 @@ h1 {
   text-wrap: balance;
   text-shadow: 0 1px 6px #090b16;
 }
-.workspace { max-width: 536px; }
+.workspace { max-width: 560px; }
 .panel, dialog {
   border-radius: 20px;
   border: 1px solid #454358;
@@ -114,13 +114,14 @@ h1 {
 .steps .active { color: #c8baff; }
 .active span { background: var(--accent); color: #1a1430; border-color: transparent; }
 .body { padding: 25px 30px 30px; }
+.hub-body { padding: 22px 26px 22px; }
 h2, h3 { font-weight: 600; letter-spacing: -.035em; }
 h2 { font-size: 24px; line-height: 1.28; }
 h3 { font-size: 18px; margin: 26px 0 10px; }
 .hint { margin: 7px 0 19px; font-size: 15px; line-height: 1.55; color: var(--muted); }
-.inline-link, .downloads a, .snippet button { color: #c6b4ff; font-weight: 500; gap: 2px; }
+.inline-link, .downloads a { color: #c6b4ff; font-weight: 500; gap: 2px; }
 .inline-link:hover, .downloads a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.field, .snippet, .terminal, .calc input {
+.field, .snippet, .terminal, .calc input, .repo-strip, .cli-list {
   background: var(--night);
   border: 1px solid #39394d;
   border-radius: 10px;
@@ -131,7 +132,7 @@ h3 { font-size: 18px; margin: 26px 0 10px; }
 .field.invalid:focus-within, .field:has([aria-invalid="true"]):focus-within { border-color: #ff7b7a; box-shadow: 0 0 0 3px #ff7b7a29; }
 .field input { font: 13px ui-monospace, monospace; min-width: 0; flex: 1; outline: none; color: white; height: 32px; }
 .field input::placeholder { color: #9494ab; }
-.field button, .close { background: #212231; border: 1px solid #393a50; border-radius: 6px; color: #e0dff0; }
+.field button, .close, .chip-btn, .cli-copy { background: #212231; border: 1px solid #393a50; border-radius: 7px; color: #e0dff0; }
 .field button { font-size: 13px; padding: 5px 10px; gap: 5px; }
 #error { font-size: 14px; margin-top: 10px; color: #ffabaa; }
 .primary {
@@ -147,8 +148,8 @@ h3 { font-size: 18px; margin: 26px 0 10px; }
 }
 .primary:hover { color: #100c1f; background: #cabaff; }
 .primary:active { transform: translateY(2px); box-shadow: 0 1px #7663ba; }
-.primary span { font-weight: 500; opacity: .78; font-size: 14px; }
-.explore, footer, .downloads {
+.primary .zip-size { font-weight: 500; opacity: .78; font-size: 14px; }
+.explore, footer {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -160,17 +161,124 @@ h3 { font-size: 18px; margin: 26px 0 10px; }
 .explore svg { color: #b4a5f3; }
 .explore button + button::before { content: ""; width: 1px; height: 14px; margin-right: 16px; background: #38384b; }
 footer { margin-top: auto; padding: 42px 0 27px; font: 12px ui-monospace, monospace; color: #9293ab; gap: 12px; flex-wrap: wrap; }
-.downloads { margin-top: 18px; gap: 20px; }
-.downloads a { display: inline-flex; align-items: center; gap: 4px; }
-.extract-note { margin: 14px 0 0; font-size: 13px; text-align: center; }
-.switch { display: flex; padding: 4px; border-radius: 10px; background: #0c0d1a; font-size: 14px; }
-.switch button { flex: 1; padding: 8px; border-radius: 7px; color: var(--muted); }
-.switch [aria-pressed=true] { background: #2c2c42; color: #fff; }
-.snippet, .terminal { padding: 13px 15px 15px; margin: 12px 0; font-size: 13px; line-height: 1.65; }
+
+/* Open 3-way installation hub */
+.hub { display: flex; flex-direction: column; gap: 16px; }
+.hub-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.hub-meta-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid #34d39947;
+  background: #10b9811c;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+.meta-stat { font: 12px ui-monospace, monospace; color: var(--muted); white-space: nowrap; }
+.meta-github { font-size: 13px; font-weight: 500; color: #d3d2e5; gap: 5px; white-space: nowrap; }
+.meta-github svg:last-child { color: var(--muted); }
+
+.switch { display: flex; padding: 4px; border-radius: 10px; background: #0c0d1a; border: 1px solid #2b2c40; font-size: 13px; }
+.switch-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.switch button { padding: 8px 6px; border-radius: 7px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.switch [aria-selected="true"] { background: #2c2c42; color: #fff; box-shadow: inset 0 1px 0 #ffffff14; }
+
+.hub-panel { display: flex; flex-direction: column; gap: 12px; }
+.hub-hint { margin: 0; font-size: 13px; line-height: 1.5; }
+.hub-hint code { font-family: ui-monospace, monospace; color: #e4e0fa; }
+
+.repo-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px 9px 13px; }
+.repo-url { font: 12px ui-monospace, monospace; color: #e4e0fa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repo-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.chip-btn { font-size: 12px; font-weight: 500; padding: 5px 9px; gap: 5px; white-space: nowrap; }
+.chip-btn.copied, .copy-cta.copied, .cli-copy.copied {
+  border-color: #34d39959;
+  background: #10b98124;
+  color: #6ee7b7;
+  box-shadow: none;
+}
+
+.snippet, .terminal { padding: 13px 15px 15px; margin: 0; font-size: 13px; line-height: 1.65; }
+.prompt-box, .verify-box { padding: 0; overflow: hidden; }
 .snippet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.snippet-label { font-size: 12px; font-weight: 500; color: var(--muted); }
-.snippet code { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }
-.snippet button { gap: 5px; font-size: 12px; flex-shrink: 0; }
+.prompt-head { margin-bottom: 0; padding: 9px 12px 9px 14px; border-bottom: 1px solid var(--border); background: #ffffff04; }
+.snippet-label { font: 500 12px ui-monospace, monospace; color: var(--muted); }
+.prompt-box code, .verify-box code {
+  display: block;
+  padding: 13px 14px;
+  font: 12px/1.62 ui-monospace, monospace;
+  color: #e6e4f7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: all;
+}
+.copy-cta {
+  border-radius: 7px;
+  background: var(--accent);
+  color: #19132c;
+  box-shadow: inset 0 1px #e1d6ff, 0 2px #7663ba;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 650;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.copy-cta:hover { color: #100c1f; background: #cabaff; }
+
+.hub-primary { margin-top: 0; }
+.secondary-downloads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.secondary-btn {
+  border-radius: 10px;
+  border: 1px solid #393a50;
+  background: #1b1c2d;
+  color: #e6e4f7;
+  padding: 10px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  min-width: 0;
+}
+.secondary-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secondary-btn.mono { font-family: ui-monospace, monospace; font-size: 12px; }
+
+.cli-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.cli-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 11px 11px 13px;
+}
+.cli-row + .cli-row { border-top: 1px solid var(--border); }
+.cli-index { font: 12px/1.6 ui-monospace, monospace; color: #7e809d; flex-shrink: 0; padding-top: 2px; }
+.cli-cmd {
+  flex: 1;
+  min-width: 0;
+  font: 12px/1.6 ui-monospace, monospace;
+  color: #e6e4f7;
+  word-break: break-all;
+  white-space: pre-wrap;
+  padding-top: 2px;
+}
+.cli-copy { width: 30px; height: 30px; flex-shrink: 0; padding: 0; }
+
+.verify-section { border-top: 1px solid var(--border); padding-top: 12px; }
+.verify-toggle {
+  width: 100%;
+  justify-content: space-between;
+  padding: 4px 2px;
+  font-size: 13px;
+  color: #d3d2e5;
+}
+.verify-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 550; }
+.verify-chevron { display: inline-flex; color: var(--accent); transition: transform .15s; }
+.verify-chevron.open { transform: rotate(180deg); }
+.verify-sub { font: 11px ui-monospace, monospace; color: #8c8da8; }
+.verify-box { margin-top: 10px; }
+
 html:has(dialog[open]) { overflow: hidden; }
 dialog { margin: auto; width: min(540px, 94vw); max-height: 86dvh; overscroll-behavior: contain; }
 dialog::backdrop { background: #040513b8; backdrop-filter: blur(6px); }
@@ -210,14 +318,26 @@ output strong { color: var(--accent); font-size: 22px; }
   .steps li { gap: 5px; }
   .steps li + li::before { margin: 0 4px 0 9px; }
   .body { padding: 21px 19px 24px; }
+  .hub-body { padding: 16px 15px 16px; }
   .panel { border-radius: 16px; }
   h2 { font-size: 21px; }
   .hint { font-size: 14px; }
+  .hub-hint { font-size: 12.5px; }
+  .hub-meta { gap: 6px; }
+  .hub-meta-left { gap: 6px; }
+  .status-pill { padding: 2px 8px; font-size: 10.5px; }
+  .meta-stat { font-size: 10.5px; }
+  .meta-github { font-size: 11px; gap: 4px; }
+  .switch { font-size: 11.5px; }
+  .switch button { padding: 7px 4px; }
+  .secondary-downloads { gap: 8px; }
+  .secondary-btn { padding: 9px 7px; font-size: 11px; }
+  .secondary-btn.mono { font-size: 10.5px; }
   .field { padding-left: 10px; gap: 7px; }
   .field input { font-size: 16px; }
   .field input::placeholder { font-size: 12px; }
   .field button { padding-inline: 7px; }
-  .explore, .downloads { font-size: 13px; gap: 14px; }
+  .explore { font-size: 13px; gap: 14px; }
   .explore button { gap: 6px; }
   .explore button + button::before { margin-right: 8px; }
   footer { font-size: 11px; gap: 6px; padding: 30px 0 20px; }

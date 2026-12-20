@@ -3,6 +3,7 @@ const paths = {
   external: "M5 19 19 5M6 5h13v13",
   close: "M5 5l14 14M5 19 19 5",
   check: "m4 12 5 5L20 6",
+  chevron: "m6 9 6 6 6-6",
   link: "M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l2-2",
   clipboard: "M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 2h6v5H9z",
   folder: "M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20",
