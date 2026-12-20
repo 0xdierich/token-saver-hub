@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "../types/pack";
 import { copyTextToClipboard } from "../utils/unlock";
+import { Icon } from "./Icon";
 
 interface UnlockedViewProps {
   pack: Pack;
@@ -9,95 +10,15 @@ interface UnlockedViewProps {
 
 type HubTab = "agent" | "download" | "cli";
 
-function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
-      <path
-        d="M3.25 8.5 6.5 11.75 12.75 4.75"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CopyIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
-      <rect
-        x="5"
-        y="3"
-        width="8"
-        height="10"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-      />
-      <path
-        d="M3.5 5.5v7.25c0 .69.56 1.25 1.25 1.25H10"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function DownloadIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={className}>
-      <path
-        d="M8 2.5v7.25m0 0L5.25 7M8 9.75 10.75 7M3 12.75h10"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function GitHubIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className={className}>
-      <path d="M8 0.5C3.86 0.5 0.5 3.86 0.5 8c0 3.31 2.15 6.12 5.13 7.11.38.07.51-.16.51-.36 0-.18-.01-.77-.01-1.4-2.09.45-2.53-.89-2.53-.89-.34-.87-.83-1.1-.83-1.1-.68-.46.05-.45.05-.45.75.05 1.15.77 1.15.77.67 1.15 1.76.82 2.19.63.07-.49.26-.82.48-1.01-1.67-.19-3.42-.83-3.42-3.71 0-.82.29-1.49.77-2.01-.08-.19-.33-.95.07-1.99 0 0 .63-.2 2.06.77a7.17 7.17 0 0 1 3.76 0c1.43-.97 2.06-.77 2.06-.77.4 1.04.15 1.8.07 1.99.48.52.77 1.19.77 2.01 0 2.89-1.76 3.52-3.43 3.71.27.23.51.69.51 1.39 0 1-.01 1.81-.01 2.06 0 .2.14.44.52.36A7.5 7.5 0 0 0 15.5 8c0-4.14-3.36-7.5-7.5-7.5Z" />
-    </svg>
-  );
-}
-
-function ChevronDownIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={
-        "h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform duration-150 " +
-        (open ? "rotate-180 text-zinc-300" : "")
-      }
-    >
-      <path
-        d="M4 6.25 8 10.25 12 6.25"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function formatRepoDisplay(repoUrl: string): string {
-  return repoUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-}
-
 const TABS: Array<{ id: HubTab; label: string }> = [
   { id: "agent", label: "Agent + Repo" },
   { id: "download", label: "Download Kit" },
   { id: "cli", label: "Manual CLI" }
 ];
+
+function formatRepoDisplay(repoUrl: string): string {
+  return repoUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+}
 
 export function UnlockedView({
   pack,
@@ -180,33 +101,25 @@ export function UnlockedView({
   const repoDisplay = formatRepoDisplay(pack.repoUrl);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-emerald-300 sm:px-2.5 sm:text-[11px]">
-            {badgeLabel}
-          </span>
-          <span className="font-mono text-[10.5px] whitespace-nowrap text-zinc-500 tabular-nums sm:text-[11px]">
-            {fileCount} files · 0 deps
-          </span>
+    <div className="hub">
+      <div className="hub-meta">
+        <div className="hub-meta-left">
+          <span className="status-pill">{badgeLabel}</span>
+          <span className="meta-stat">{fileCount} files · 0 deps</span>
         </div>
-
         <a
+          className="meta-github"
           href={pack.repoUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-zinc-400 transition hover:text-white sm:gap-1.5 sm:text-xs"
         >
-          <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
-          <span>GitHub &#8599;</span>
+          <Icon name="github" size={14} />
+          <span>GitHub</span>
+          <Icon name="external" size={12} />
         </a>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Installation method"
-        className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#09090B] p-1"
-      >
+      <div className="switch switch-3" role="tablist" aria-label="Installation method">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -218,12 +131,6 @@ export function UnlockedView({
               aria-selected={isActive}
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={
-                "cursor-pointer rounded-lg px-2 py-2 text-center text-[11px] font-medium whitespace-nowrap transition sm:px-3 sm:text-xs " +
-                (isActive
-                  ? "bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-                  : "text-zinc-500 hover:text-zinc-200")
-              }
             >
               {tab.label}
             </button>
@@ -232,176 +139,100 @@ export function UnlockedView({
       </div>
 
       {activeTab === "agent" && (
-        <div
-          id="panel-agent"
-          role="tabpanel"
-          aria-labelledby="tab-agent"
-          className="space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0A0A0C] px-3 py-2 sm:flex-nowrap">
-            <span className="min-w-0 truncate font-mono text-[11px] text-zinc-300">
-              {repoDisplay}
-            </span>
-
-            <div className="flex shrink-0 items-center gap-1.5">
+        <div id="panel-agent" role="tabpanel" aria-labelledby="tab-agent" className="hub-panel">
+          <div className="repo-strip">
+            <span className="repo-url">{repoDisplay}</span>
+            <div className="repo-actions">
               <button
                 type="button"
+                className={copiedRepo ? "chip-btn copied" : "chip-btn"}
                 onClick={() => void handleCopyRepo()}
-                className={
-                  "inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition " +
-                  (copiedRepo
-                    ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                    : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/15 hover:bg-white/[0.06] hover:text-white")
-                }
               >
-                {copiedRepo ? (
-                  <>
-                    <CheckIcon className="h-3 w-3" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <CopyIcon className="h-3 w-3" />
-                    <span>Copy link</span>
-                  </>
-                )}
+                <Icon name={copiedRepo ? "check" : "clipboard"} size={13} />
+                <span>{copiedRepo ? "Copied" : "Copy link"}</span>
               </button>
-
               <a
+                className="chip-btn"
                 href={pack.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
               >
-                Open &#8599;
+                <span>Open</span>
+                <Icon name="external" size={12} />
               </a>
             </div>
           </div>
 
-          <p className="text-xs leading-relaxed text-zinc-400">
+          <p className="hint hub-hint">
             Paste the repo link and prompt below into Claude Code, Cursor, Codex, or Hermes.
           </p>
 
-          <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0A0A0C]">
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
-              <span className="font-mono text-[11px] text-zinc-500">
-                Agent install prompt
-              </span>
+          <div className="snippet prompt-box">
+            <div className="snippet-head prompt-head">
+              <span className="snippet-label">Agent install prompt</span>
               <button
                 type="button"
+                className={copiedAgentPrompt ? "copy-cta copied" : "copy-cta"}
                 onClick={() => void handleCopyAgentPrompt()}
-                className={
-                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition " +
-                  (copiedAgentPrompt
-                    ? "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                    : "bg-white text-zinc-950 hover:bg-zinc-200")
-                }
               >
-                {copiedAgentPrompt ? (
-                  <>
-                    <CheckIcon className="h-3 w-3" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <CopyIcon className="h-3 w-3" />
-                    <span>Copy prompt</span>
-                  </>
-                )}
+                <Icon name={copiedAgentPrompt ? "check" : "clipboard"} size={13} />
+                <span>{copiedAgentPrompt ? "Copied" : "Copy prompt"}</span>
               </button>
             </div>
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words p-3 font-mono text-[11px] leading-relaxed text-zinc-200 select-all">
-              {resolvedAgentPrompt}
-            </pre>
+            <code>{resolvedAgentPrompt}</code>
           </div>
         </div>
       )}
 
       {activeTab === "download" && (
-        <div
-          id="panel-download"
-          role="tabpanel"
-          aria-labelledby="tab-download"
-          className="space-y-3"
-        >
-          <div className="space-y-2">
+        <div id="panel-download" role="tabpanel" aria-labelledby="tab-download" className="hub-panel">
+          <a className="primary hub-primary" download href={pack.downloadZipUrl}>
+            <Icon name="download" size={17} />
+            <span>Download full kit (.zip)</span>
+            {pack.downloadZipSize && <span className="zip-size">· {pack.downloadZipSize}</span>}
+          </a>
+
+          <div className="secondary-downloads">
             <a
-              href={pack.downloadZipUrl}
-              download
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200 active:scale-[0.995]"
+              className="secondary-btn"
+              href={pack.downloadPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <DownloadIcon />
-              <span>Download full kit (.zip)</span>
+              <span>2-page cheatsheet (.pdf)</span>
             </a>
-
-            <div className="grid grid-cols-2 gap-2">
-              <a
-                href={pack.downloadPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-2 py-2 text-center text-[10.5px] font-medium text-zinc-200 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white sm:px-3 sm:text-xs"
-              >
-                <span className="truncate">2-page cheatsheet (.pdf)</span>
-              </a>
-
-              <a
-                href={pack.downloadMdUrl}
-                download
-                className="flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-2 py-2 text-center font-mono text-[10.5px] text-zinc-200 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white sm:px-3 sm:text-[11px]"
-              >
-                <span className="truncate">context-diet.skill.md</span>
-              </a>
-            </div>
+            <a
+              className="secondary-btn mono"
+              download
+              href={pack.downloadMdUrl}
+            >
+              <span>context-diet.skill.md</span>
+            </a>
           </div>
 
-          <p className="text-xs leading-relaxed text-zinc-500">
-            Unzip locally and point your agent to the folder, or run{" "}
-            <code className="text-zinc-300">node install.mjs</code> from your repo.
+          <p className="hint hub-hint">
+            Unzip locally and point your agent to the folder, or run <code>node install.mjs</code> from your repo.
           </p>
         </div>
       )}
 
       {activeTab === "cli" && (
-        <div
-          id="panel-cli"
-          role="tabpanel"
-          aria-labelledby="tab-cli"
-          className="space-y-2.5"
-        >
-          <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-[#0A0A0C]">
+        <div id="panel-cli" role="tabpanel" aria-labelledby="tab-cli" className="hub-panel">
+          <ol className="cli-list">
             {pack.setupSteps.map((command, index) => {
               const isCopied = copiedStepIdx === index;
               return (
-                <li
-                  key={command}
-                  className="flex items-start justify-between gap-2.5 px-3 py-2.5"
-                >
-                  <div className="flex min-w-0 flex-1 items-start gap-2.5 pt-0.5">
-                    <span className="shrink-0 font-mono text-[11px] leading-relaxed text-zinc-600 tabular-nums">
-                      {index + 1}
-                    </span>
-                    <code className="block min-w-0 break-all whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-zinc-200">
-                      {command}
-                    </code>
-                  </div>
-
+                <li key={command} className="cli-row">
+                  <span className="cli-index">{index + 1}</span>
+                  <code className="cli-cmd">{command}</code>
                   <button
                     type="button"
+                    className={isCopied ? "cli-copy copied" : "cli-copy"}
                     onClick={() => void handleCopyStep(command, index)}
                     aria-label={`Copy shell command ${index + 1}`}
                     title={isCopied ? "Copied" : "Copy command"}
-                    className={
-                      "inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition " +
-                      (isCopied
-                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                        : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/15 hover:text-white")
-                    }
                   >
-                    {isCopied ? (
-                      <CheckIcon className="h-3.5 w-3.5" />
-                    ) : (
-                      <CopyIcon className="h-3.5 w-3.5" />
-                    )}
+                    <Icon name={isCopied ? "check" : "clipboard"} size={14} />
                   </button>
                 </li>
               );
@@ -410,59 +241,37 @@ export function UnlockedView({
         </div>
       )}
 
-      <div className="border-t border-white/[0.06] pt-3">
+      <div className="verify-section">
         <button
           type="button"
+          className="verify-toggle"
           aria-expanded={verifyOpen}
           aria-controls="verify-panel"
           onClick={() => setVerifyOpen((open) => !open)}
-          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-xs text-zinc-400 transition hover:text-zinc-200"
         >
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <span>Verify after install</span>
-            <ChevronDownIcon open={verifyOpen} />
+          <span className="verify-title">
+            Verify after install
+            <span className={verifyOpen ? "verify-chevron open" : "verify-chevron"}>
+              <Icon name="chevron" size={14} />
+            </span>
           </span>
-          <span className="font-mono text-[11px] text-zinc-600">
-            optional test prompt
-          </span>
+          <span className="verify-sub">optional test prompt</span>
         </button>
 
         {verifyOpen && (
-          <div
-            id="verify-panel"
-            className="mt-2.5 overflow-hidden rounded-xl border border-white/[0.07] bg-[#0A0A0C]"
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
-              <span className="text-[11px] font-medium text-zinc-400">
-                Verify routing (optional test prompt)
-              </span>
+          <div id="verify-panel" className="snippet verify-box">
+            <div className="snippet-head prompt-head">
+              <span className="snippet-label">Verify routing (optional test prompt)</span>
               <button
                 type="button"
+                className={copiedTestPrompt ? "chip-btn copied" : "chip-btn"}
                 onClick={() => void handleCopyTestPrompt()}
-                className={
-                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition " +
-                  (copiedTestPrompt
-                    ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                    : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/15 hover:text-white")
-                }
               >
-                {copiedTestPrompt ? (
-                  <>
-                    <CheckIcon className="h-3 w-3" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <CopyIcon className="h-3 w-3" />
-                    <span>Copy</span>
-                  </>
-                )}
+                <Icon name={copiedTestPrompt ? "check" : "clipboard"} size={13} />
+                <span>{copiedTestPrompt ? "Copied" : "Copy"}</span>
               </button>
             </div>
-
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words p-3 font-mono text-[11px] leading-relaxed text-zinc-300 select-all">
-              {pack.testPrompt}
-            </pre>
+            <code>{pack.testPrompt}</code>
           </div>
         )}
       </div>
