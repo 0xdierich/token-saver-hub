@@ -4,69 +4,165 @@
     "slug": "token-saver-kit",
     "title": "Token Saver Kit",
     "subtitle": "Put your coding agent on a context diet.",
+    "gated": false,
     "postId": "",
     "xHandle": "0xdierich",
     "repoUrl": "https://github.com/0xdierich/token-saver-hub",
+    "agentInstallPrompt": "Install Token Saver Kit into this repository cleanly:\n1. Clone https://github.com/0xdierich/token-saver-hub (depth 1) into /tmp/token-saver-kit (or use my local unzipped token-saver-kit folder if present).\n2. From this repository's root, run `node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --dry-run --target all --dir .` first and summarize every file it will add or update.\n3. Run `node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --target <claude|cursor|generic|all> --dir .` matching my active environment (never overwrite an existing root AGENTS.md).\n4. Run `node /tmp/token-saver-kit/kits/token-saver-kit/scripts/test-kit.mjs` to verify 14/14 self-tests pass, delete `/tmp/token-saver-kit`, and report what was installed plus the test summary.",
+    "zipFileCount": 20,
+    "zipSizeLabel": "102 KB",
+    "testCount": 14,
     "fileList": [
       {
-        "name": "Test log filter",
-        "path": "scripts/run-lean.mjs",
-        "description": "Show the failing lines and keep the full log on disk. Your test command still returns its original exit code."
-      },
-      {
-        "name": "Claude Code read guard",
+        "name": "hooks/context-guard.mjs + agents/{scout,builder,architect}.md",
         "path": "hooks/context-guard.mjs",
-        "description": "Catch lockfile reads and requests for entire files over 200 lines. Ask for a smaller range instead."
+        "description": "Zero-dep PreToolUse hook hard-blocking lockfiles, >64KB blobs & blind >200-line reads (EXIT 2), plus isolated Haiku/Sonnet/Opus subagents.",
+        "meta": "0 deps · EXIT 2",
+        "previewKind": "code",
+        "previewPath": "hooks/context-guard.mjs",
+        "previewStartLine": 6,
+        "previewLines": [
+          "if (process.env.TOKEN_SAVER_GUARD_OFF === \"1\") {",
+          "  process.exit(0);",
+          "}",
+          "",
+          "const MAX_READ_LINES = (() => {",
+          "  const raw = Number.parseInt(process.env.TOKEN_SAVER_MAX_READ_LINES ?? \"200\", 10);",
+          "  return Number.isFinite(raw) && raw > 0 ? raw : 200;",
+          "})();",
+          "",
+          "const MAX_BLIND_BYTES = 65536; // 64 KB hard ceiling before readFileSync",
+          "",
+          "const LOCKFILES = new Set([",
+          "  \"package-lock.json\", \"pnpm-lock.yaml\", \"yarn.lock\",",
+          "  \"Cargo.lock\", \"poetry.lock\", \"go.sum\", \"bun.lockb\"",
+          "]);",
+          "",
+          "function block(message) {",
+          "  process.stderr.write(`BLOCKED by context-guard: ${message}\\n`);",
+          "  process.exit(2);",
+          "}"
+        ]
       },
       {
-        "name": "Token audit",
-        "path": "scripts/token-audit.mjs",
-        "description": "Read local JSONL session logs to see token counts, cache hits and the largest tool results."
-      },
-      {
-        "name": "Three Claude Code agents",
-        "path": "agents/",
-        "description": "Ask Scout to locate the code, Builder to edit it, and Architect to review a hard problem."
-      },
-      {
-        "name": "Five slash commands",
+        "name": "commands/{scout,build,escalate,handoff,audit}.md",
         "path": "commands/",
-        "description": "Use /scout, /build, /escalate, /audit and /handoff in Claude Code. The handoff saves a short note for the next session."
+        "description": "5 executable Claude Code slash commands installed into .claude/commands/ for manual tier switching, 2-strike packets, cache-aware handoffs, and spend audits.",
+        "meta": "5 slash cmds · Claude Code",
+        "previewKind": "code",
+        "previewPath": "commands/scout.md",
+        "previewStartLine": 1,
+        "previewLines": [
+          "---",
+          "description: Tier 1 read-only recon (rg + bounded reads) -> <=25-line Scout Brief",
+          "argument-hint: <target symbol, feature, or failure>",
+          "allowed-tools: Read, Grep, Glob, Bash",
+          "---",
+          "",
+          "Switch into **Tier 1 Scout** mode (or delegate to `scout`) for: $ARGUMENTS",
+          "",
+          "## Constraints",
+          "1. **Strictly read-only:** Do not edit files, create files, or install deps.",
+          "2. **Search before reading:** Run `rg --files` / `rg -n` first. Never blind-read",
+          "   files >200 lines — always pass explicit `offset` and `limit` (<=120L).",
+          "3. **Compress logs:** Wrap verbose runs in `node .token-saver/scripts/run-lean.mjs -- <cmd>`.",
+          "",
+          "## Required Output (Strictly <= 25 Lines)",
+          "Return ONLY: Files & Line Spans, Root Signal (<=5 bullets), Recommended Tier."
+        ]
       },
       {
-        "name": "Cursor and agent rules",
-        "path": "context-diet.skill.md",
-        "description": "Give Cursor or an AGENTS.md-compatible assistant instructions for smaller reads and shorter sessions. These rules are guidance, not hooks."
+        "name": "scripts/{run-lean,token-audit,test-kit}.mjs + install.mjs",
+        "path": "scripts/run-lean.mjs",
+        "description": "Cross-platform installer (--dry-run), CLI log compressor keeping full /tmp logs and exact exit codes, JSONL cache/USD auditor, and self-test suite.",
+        "meta": "0 deps · CLI tools",
+        "previewKind": "code",
+        "previewPath": "scripts/run-lean.mjs",
+        "previewStartLine": 7,
+        "previewLines": [
+          "const ANSI_RE = /\\x1B(?:\\[[0-?]*[ -/]*[@-~]|\\][^\\x07]*(?:\\x07|\\x1B\\\\))/g;",
+          "const FAILURE_RE =",
+          "  /\\b(FAIL|FAILED|ERROR|AssertionError|Expected|Received|Traceback|fatal:|TypeError)\\b|error TS\\d+/;",
+          "const NODE_MODULES_FRAME_RE = /^\\s*at\\s+.*(?:node_modules[/\\\\]|node:internal\\/)/;",
+          "",
+          "function extractFailureLines(lines, budget) {",
+          "  const filtered = lines.filter((line) => !NODE_MODULES_FRAME_RE.test(line));",
+          "  const selectedIndices = new Set();",
+          "  for (let idx = 0; idx < filtered.length; idx += 1) {",
+          "    if (FAILURE_RE.test(filtered[idx])) {",
+          "      for (let j = Math.max(0, idx - 1); j <= Math.min(filtered.length - 1, idx + 4); j += 1) {",
+          "        selectedIndices.add(j);",
+          "      }",
+          "    }",
+          "  }",
+          "  // Preserves exact child exit code + writes full raw log to os.tmpdir()"
+        ]
       },
       {
-        "name": "Model routing guide",
-        "path": "routing-rules.md",
-        "description": "Choose a model for each role. Includes a two-page PDF, local setup notes and an optional LiteLLM configuration."
+        "name": "AGENTS.md / routing-rules.md / context-diet.skill.md",
+        "path": "AGENTS.md",
+        "description": "32-line drop-in root rules (<=55L cap), on-demand Dec 2026 cost math, 2-strike escalation protocol, and cache-aware state.md handoff skill.",
+        "meta": "32 lines root · <=55L cap",
+        "previewKind": "code",
+        "previewPath": "AGENTS.md",
+        "previewStartLine": 8,
+        "previewLines": [
+          "## 2. 2-Strike Escalation Rule",
+          "1. **Strike 1:** Fix fails verification -> compress output with `run-lean.mjs`,",
+          "   diagnose root cause, try a **distinct** hypothesis.",
+          "2. **Strike 2:** Second distinct attempt fails on the same bug -> **STOP**.",
+          "   Do not attempt Strike 3 on Tier 1/2.",
+          "3. **Escalate cleanly:** Pass a <= 25-line Escalation Packet to Tier 3 / `architect`.",
+          "4. **De-escalate immediately:** Return to Tier 2 once the patch/plan is locked.",
+          "",
+          "## 4. Cache-Aware Session Resets (`state.md`)",
+          "- **Do NOT wipe context mid-task while prompt cache is hot** (90-95% cheaper).",
+          "- Flush to a **<40-line `state.md`** and start fresh **ONLY**:",
+          "  1. At task boundaries, 2. Pre-Tier-3 escalation, 3. Dead-end loop, 4. >60k-80k tokens."
+        ]
+      },
+      {
+        "name": "configs/openrouter-litellm.yaml + local-tier1-guide.md",
+        "path": "configs/openrouter-litellm.yaml",
+        "description": "Dec 17, 2026 OpenRouter + LiteLLM 3-tier proxy with provider cache-pinning (DeepSeek V4.1 Flash 1214, Sonnet 5.5, Opus 5.5, GPT-6.3 Astra) plus $0 local GPU guide.",
+        "meta": "187 lines · cache-pinned",
+        "previewKind": "code",
+        "previewPath": "configs/openrouter-litellm.yaml",
+        "previewStartLine": 67,
+        "previewLines": [
+          "  # TIER 2 — Builder ($2.00/$10.00 per 1M, $0.10/M cache read [95% off], 1M ctx)",
+          "  # Always-on thinking: set reasoning_effort=\"medium\", NEVER set temperature.",
+          "  - model_name: tier2-builder",
+          "    litellm_params:",
+          "      model: openrouter/anthropic/claude-sonnet-5.5",
+          "      api_key: os.environ/OPENROUTER_API_KEY",
+          "      api_base: https://openrouter.ai/api/v1",
+          "      reasoning_effort: \"medium\"",
+          "      max_tokens: 8192",
+          "      extra_body:",
+          "        provider:",
+          "          order: [\"Anthropic\", \"Amazon Bedrock\", \"Google Vertex\"]",
+          "          allow_fallbacks: true"
+        ]
+      },
+      {
+        "name": "routing-cheatsheet.pdf",
+        "path": "routing-cheatsheet.pdf",
+        "description": "Print-safe 2-page A4 Swiss field datasheet: Dec 2026 cost matrix, inline vector decision flowchart, cache locality math, 5 slash commands, and packet wireframes.",
+        "meta": "2 pages · A4 print spec",
+        "previewKind": "pdf-spec",
+        "previewPath": "routing-cheatsheet.pdf"
       }
     ],
     "downloadZipUrl": "/downloads/token-saver-kit.zip",
-    "downloadZipSize": "102 KB",
     "downloadMdUrl": "/downloads/context-diet.skill.md",
     "downloadPdfUrl": "/downloads/routing-cheatsheet.pdf",
-    "agentInstallPrompt": "Set up Token Saver Kit in this project:\n1. Use my extracted token-saver-kit folder, or clone {{repoUrl}} into a new temporary directory and use kits/token-saver-kit.\n2. Review install.mjs and the hooks first, then choose the right target (claude, cursor, generic, or all).\n3. From the project root, run: node <kit>/install.mjs --dry-run --target <target> --dir \".\" and show me every file that would change or conflict.\n4. Wait for my approval before running the same command without --dry-run (preserve existing project rules).\n5. Verify with node <kit>/scripts/test-kit.mjs and node .token-saver/scripts/run-lean.mjs -- node --version, then delete any temporary cloned folder and report the results.",
     "setupSteps": [
-      {
-        "label": "1. Preview (from the extracted kit folder)",
-        "command": "node install.mjs --target claude --dir \"/path/to/project\" --dry-run"
-      },
-      {
-        "label": "2. Install (from the extracted kit folder)",
-        "command": "node install.mjs --target claude --dir \"/path/to/project\""
-      },
-      {
-        "label": "3. Self-test the kit (from the extracted kit folder)",
-        "command": "node scripts/test-kit.mjs"
-      },
-      {
-        "label": "4. Verify install (from your project root)",
-        "command": "node .token-saver/scripts/run-lean.mjs -- node --version"
-      }
+      "git clone --depth 1 https://github.com/0xdierich/token-saver-hub /tmp/token-saver-kit",
+      "node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --dry-run --target all --dir .",
+      "node /tmp/token-saver-kit/kits/token-saver-kit/install.mjs --target all --dir .",
+      "node /tmp/token-saver-kit/kits/token-saver-kit/scripts/test-kit.mjs"
     ],
-    "testPrompt": "Find the test for a single function in this project. Show me which files and line ranges you need, then run the test through node .token-saver/scripts/run-lean.mjs -- <command>. Report the exit code and the path to the full log. Don’t edit any files."
+    "testPrompt": "Using our installed AGENTS.md and context-diet rules: (1) classify renaming a CSS class, adding API pagination, and debugging an auth refresh race into Tier 1/2/3 with Dec 2026 models, (2) show the exact run-lean.mjs command to verify tests without raw log dumps, and (3) state which files you will Grep vs. Read with offset/limit."
   }
 ]
